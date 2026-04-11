@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { addSavedLocation, deleteAccount, deleteSavedLocation, getSavedLocations, loginUser, logOutUser, refreshAccessToken, registerUser, updateSavedLocation, uploadProfilePicture } from "../Controllers/rider.Controller.js";
+import { addSavedLocation, deleteAccount, deleteSavedLocation, getRideHistory, getSavedLocations, loginUser, logOutUser, refreshAccessToken, registerUser, requestRide, updateSavedLocation, uploadProfilePicture } from "../Controllers/rider.Controller.js";
 import { verifyJWT } from "../Middleware/Auth.Middleware.js";
 import { Upload } from "../Middleware/Multer.middleware.js";
 
@@ -18,5 +18,8 @@ router.route("/saved-address").post(verifyJWT,addSavedLocation);
 router.route("/get-address").get(verifyJWT,getSavedLocations);
 router.route("/update-address/:locationId").patch(verifyJWT,updateSavedLocation);
 router.route("/delete-address/:locationId").patch(verifyJWT,deleteSavedLocation);
+
+router.route("/requestRider/:locationId").post(verifyJWT,requestRide);
+router.route("/getRideHistory").get(verifyJWT,getRideHistory);
 
 export default router;   

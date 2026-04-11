@@ -1,6 +1,6 @@
 import mongoose, { model, Schema } from "mongoose";
 
-const savedLocationSchema = Schema(
+const savedLocationSchema = new Schema(
   {
     user: {
       type: mongoose.Schema.Types.ObjectId,
