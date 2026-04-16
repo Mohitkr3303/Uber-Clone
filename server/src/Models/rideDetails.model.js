@@ -7,7 +7,10 @@ const rideDetailSchema = new Schema({
     ref: "User",
     required: true,
   },
-
+  riderRequestId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: ""
+  },
   driver: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Driver",
@@ -26,13 +29,22 @@ const rideDetailSchema = new Schema({
     totalFare: Number,
   },
 
+  paymentStatus: {
+    type: String,
+    enum: [
+      "Pending",
+      "Success"
+    ],
+    default: "Pending"
+  },
+
   status: {
     type: String,
     enum: [
       "searching",
       "accepted",
       "arriving",
-      "on ride",
+      "onRide",
       "completed",
       "cancelled",
     ],

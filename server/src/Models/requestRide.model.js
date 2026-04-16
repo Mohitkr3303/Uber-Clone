@@ -47,18 +47,6 @@ const routeSchema = new mongoose.Schema({
   },
 
   polyline: String,
-  status: {
-      type: String,
-      enum: [
-        "searching",
-        "accepted",
-        "arriving",
-        "on ride",
-        "completed",
-        "cancelled",
-      ],
-      default: "searching",
-    },
 },
 { timestamps: true });
 
