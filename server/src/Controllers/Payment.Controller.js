@@ -38,7 +38,7 @@ export const updatePaymentMethod = AsyncHandler(async (req, res) => {
       last4Digit,
       card_provider,
       locationId,
-    ].some((field) => field.trim() === "")
+    ].some((field) => field?.trim() === "")
   )
     throw new ApiError(400, "Please Enter Card Details");
 

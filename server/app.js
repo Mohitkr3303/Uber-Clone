@@ -1,6 +1,7 @@
 import cookieParser from "cookie-parser";
 import express from "express";
 import cors from "cors";
+import { createWorker } from "tesseract.js";
 
 const app = express();
 
@@ -13,10 +14,16 @@ app.use(cors({
     credentials: true
 }));
 
+const worker = await createWorker("eng");
+
 // Routes import
 import RiderRouter from "./src/Routes/Rider.Routes.js"
+import DriverRoute from "./src/Routes/Driver.Routes.js"
 
-// routes declaration
+// User routes declaration
 app.use("/api/v1/Rider",RiderRouter);
 
-export { app };
+// Driver routes declaration
+app.use("/api/v1/driver",DriverRoute);
+
+export { app ,worker};
