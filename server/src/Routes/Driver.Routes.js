@@ -1,6 +1,7 @@
 import { Router } from "express";
-import { registerDriver } from "../Controllers/DriverAuth.Controller.js";
+import { loginDriver, logoutDriver, registerDriver } from "../Controllers/DriverAuth.Controller.js";
 import { Upload } from "../Middleware/Multer.middleware.js";
+import { driverVerifyJWT } from "../Middleware/Auth.Middleware.js";
 
 
 const router = Router();
@@ -31,5 +32,8 @@ router.route("/register").post(Upload.fields([
         maxCount: 1
     }
 ]),registerDriver);
+
+router.route("/login").post(driverVerifyJWT,loginDriver);
+router.route("/logout").post(driverVerifyJWT,logoutDriver);
 
 export default router;   

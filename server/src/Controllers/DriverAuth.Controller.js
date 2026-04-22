@@ -6,16 +6,34 @@ import { createWorker } from "tesseract.js";
 import { Driver } from "../Models/driver.model.js";
 import { uploadOnCloudinary } from "../Utils/CloudinaryUpload.js";
 import { worker } from "../../app.js";
+import jwt from "jsonwebtoken";
 
 const generate_Access_And_Refresh_Token_Driver = async(userId)=>{
-  const getUser = await Driver.findById(userId)
+  try {
+    const getUser = await Driver.findById(userId)
 
-  const generateAccessToken = Driver.generateRefreshToken();
-  const generateAccessToken = Driver.generateRefreshToken();
+  const generateRefreshToken = await getUser.generateRefreshToken();
+  const generateAccessToken = await getUser.generateAccessToken();
+
+  getUser.refreshToken = generateRefreshToken
+
+  await getUser.save({ validateBeforeSave: false });
+
+  return {
+    generateRefreshToken,
+    generateAccessToken
+  }
+
+  } catch (error) {
+    throw new ApiError(
+      505,
+      "Something went wrong while generating refresh and access token",
+    );
+  }
 }
 
 export const registerDriver = AsyncHandler(async (req, res) => {
-  const { fullName, phoneNumber, aadharNumber, password } = req.body;
+  const { fullName, phoneNumber, aadharNumber, password,email } = req.body;
 
   const {
     selfie,
@@ -27,7 +45,7 @@ export const registerDriver = AsyncHandler(async (req, res) => {
   } = req?.files;
 
   if (
-    [fullName, phoneNumber, aadharNumber, password].some(
+    [fullName, phoneNumber, aadharNumber, password,email].some(
       (field) => field?.trim() == "",
     )
   )
@@ -84,6 +102,7 @@ export const registerDriver = AsyncHandler(async (req, res) => {
     fullName,
     password,
     phoneNumber,
+    email,
     aadharNumber: "XXXX XXXX " + aadharNumber.slice(-4),
     selfie: uploadSelfie?.secure_url,
     aadharFrontImage: uploadAadharFrontImage?.secure_url,
@@ -106,7 +125,95 @@ export const registerDriver = AsyncHandler(async (req, res) => {
     .json(new ApiResponse(200, findUser, "Driver Register Successfully"));
 });
 
-
 export const loginDriver = AsyncHandler(async(req,res)=>{
+  const {driver_Password,driver_PhoneNumber} = req.body
+
+  if(
+    [driver_Password,driver_PhoneNumber].some((field)=> field?.trim() == "")
+  )throw new ApiError(400,"All Fields Are Required")
+
+  const findUser = await Driver.findOne(driver_PhoneNumber);
+
+  if(!findUser) throw new ApiError(400,"Phone Number is Incorrect");
+
+  const checkPassword = await findUser.isPasswordCorrect(driver_Password)
+
+  if(!checkPassword) throw new ApiError(400,"Password is Incorrect");
+
+  const { generateAccessToken, generateRefreshToken } = await generate_Access_And_Refresh_Token_Driver(findUser?._id);
+
+  const getLoggedInUser = await findUser.findById(findUser?._id).select("-password -refreshToken");
   
+  const options = {
+    httpOnly: true,
+    secure: true,
+  };
+
+  return res
+  .status(200)
+  .cookie("driverAccessToken",generateAccessToken,options)
+  .cookie("driverRefreshToken",generateRefreshToken,options)
+  .json(new ApiResponse(200,getLoggedInUser,"Driver Login Successfully"))
+  
+}) 
+
+export const logoutDriver = AsyncHandler(async(req,res)=>{
+  const driver = req?.driver;
+  if(!driver) throw new ApiError(402,"Unauthorize Request")
+
+  await Driver.findByIdAndUpdate(
+    driver?._id,
+    {
+      $unset: {
+        refreshToken: 1
+      }
+    },
+    {
+      new: true
+    }
+  );
+
+  const option = {
+    httpOnly: true,
+    secure: true
+  }
+
+
+  return res
+  .status(200)
+  .clearCookie(driverRefreshToken,option)
+  .clearCookie(driverAccessToken,option)
+  .json(new ApiResponse(200,{},"Driver Logout Successfully"))
+
+})
+
+export const refreshAccessToken = AsyncHandler(async(req,res)=>{
+  const driverRefreshToken = req?.driverRefreshToken || req.header("Authorization")?.replace("Bearer ","");
+
+  if(!driverRefreshToken) throw new ApiError(401,"Unauthorize Request");
+
+  const decodedRefreshToken = jwt.verify(driverRefreshToken,process.env.DRIVER_REFRESH_TOKEN_SECRET);
+
+  if(!decodedRefreshToken) throw new ApiError(401,"")
+
+  const findUser = await Driver.findById(decodedRefreshToken?._id).select("-password -refreshToken");
+
+  if(findUser.refreshToken !== driverRefreshToken) throw new ApiError(402, "Refresh Token is Not Matched");
+
+  const { generateAccessToken, new_generateRefreshToken } = await generate_Access_And_Refresh_Token_Driver(findUser?._id);
+
+  const options = {
+    httpOnly: true,
+    secure: true,
+  };
+
+  return res
+  .status(200)
+  .cookie("driverAccessToken",generateAccessToken,options)
+  .cookie("driverRefreshToken",new_generateRefreshToken,options)
+  .json(new ApiResponse(200,{
+    new_generateRefreshToken,
+    generateAccessToken
+  },"Token Re-Generate Successfully")) 
+
 })

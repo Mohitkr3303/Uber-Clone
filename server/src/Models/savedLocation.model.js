@@ -22,7 +22,7 @@ const savedLocationSchema = new Schema(
   { timestamps: true },
 );
 
-export const SavedLocation = mongoose.model(
+export const SavedLocation = await mongoose.model(
   "SavedLocation",
   savedLocationSchema,
 );

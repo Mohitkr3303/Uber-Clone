@@ -1,3 +1,4 @@
+import { Driver } from "../Models/driver.model.js";
 import { User } from "../Models/User.model.js";
 import { ApiError } from "../Utils/ApiError.js";
 import { AsyncHandler } from "../Utils/asyncHandler.js";
@@ -21,4 +22,24 @@ export const verifyJWT = AsyncHandler(async (req,_,next)=>{
         throw new ApiError(401,error?.message || "Token Expired")
     }
 
+})
+
+export const driverVerifyJWT = AsyncHandler(async(req,res,next)=>{
+    try {
+        const getDriverAccessToken = req.cookies?.driverAccessToken || req.header("Authorization")?.replace("Bearer ", "");
+    
+        if(!getDriverAccessToken) throw new ApiError(401,"Unauthorized Request");
+    
+        const decodeToken = jwt.verify(getDriverAccessToken,process.env.DRIVER_ACCESS_TOKEN_SECRET)
+    
+        const driver = await Driver.findById(decodeToken?._id).select("-password -refreshToken");
+    
+        if(!findUser) throw new ApiError(401,"Invalid Access Token");
+    
+        req.driver = driver;
+    
+        next()
+    } catch (error) {
+        throw new ApiError(401,error?.message || "Token Expired")
+    }
 })

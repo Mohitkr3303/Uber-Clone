@@ -14,6 +14,7 @@ const rideDetailSchema = new Schema({
   driver: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Driver",
+    required: true,
   },
 
   route: {

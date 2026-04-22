@@ -15,6 +15,10 @@ const driverSchema = new Schema(
       required: true,
       unique: true,
     },
+    email: {
+      type: String,
+      required: true
+    },
 
     aadharNumber: {
       type: String,
