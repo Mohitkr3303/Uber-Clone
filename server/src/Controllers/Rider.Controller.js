@@ -50,7 +50,24 @@ export const requestRide = AsyncHandler(async (req, res) => {
   const savedRoute = await RiderRequest.create(routeData);
 
   if (!savedRoute) throw new ApiError(400, "Unable to store Request Data");
+
+  const distanceFare = (leg.distance?.value / 1000) * 12;
   
+  const RideDetailsData = await RideDetails.create({
+    user: getUser,
+    route: savedRoute._id,
+    fare: {
+      baseFare: 50,
+      distanceFare,
+      timeFare: 0,
+      totalFare: 50 + distanceFare + 0,
+    },
+    status: "searching",
+  });
+  
+  if (!RideDetailsData)
+    throw new ApiError(400, "Unable to store Ride Detail Data");
+
   /*
   FIND NEARBY DRIVERS
 */
@@ -61,11 +78,14 @@ export const requestRide = AsyncHandler(async (req, res) => {
   const nearbyDrivers = await Driver.find({
     driverStatus: "Online",
 
+    _id: {
+      $nin: ride.rejectedDrivers,
+    },
+
     location: {
       $near: {
         $geometry: {
           type: "Point",
-
           coordinates: [pickupLongitude, pickupLatitude],
         },
 
@@ -83,26 +103,28 @@ export const requestRide = AsyncHandler(async (req, res) => {
       io.to(driver.socketId).emit("newRideRequest", {
         pickup: savedRoute.pickup,
         destination: savedRoute.destination,
-        riderId:  RideDetailsData._id,
+        riderId: RideDetailsData._id,
       });
     }
   });
-  const distanceFare = (leg.distance?.value / 1000) * 12;
-  
-  const RideDetailsData = await RideDetails.create({
-    user: getUser,
-    route: savedRoute._id,
-    fare: {
-      baseFare: 50,
-      distanceFare,
-      timeFare: 0,
-      totalFare: 50 + distanceFare + 0,
-    },
-    status: "searching",
-  });
 
-  if (!RideDetailsData)
-    throw new ApiError(400, "Unable to store Ride Detail Data");
+
+  /*
+  WAIT 30 SECONDS
+*/
+  setTimeout(async () => {
+    const ride = await RideDetails.findById(RideDetailsData._id);
+
+    /*
+    If nobody accepted
+  */
+    if (ride.status === "searching") {
+      /*
+      Notify rider
+    */
+      io.to(req.user.socketId).emit("noDriverFound");
+    }
+  }, 30000);
 
   return res
     .status(200)
@@ -153,7 +175,7 @@ export const getActiveRide = AsyncHandler(async (req, res) => {
   const findUser = await RideDetails.findOne({
     user: getUser,
     status: {
-      $in: ["requested", "accepted", "arriving", "started"],
+      $in: ["accepted", "arriving", "onRide"],
     },
   });
 

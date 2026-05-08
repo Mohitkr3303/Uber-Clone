@@ -34,6 +34,13 @@ const rideDetailSchema = new Schema({
     default: "Pending"
   },
 
+  rejectedDrivers: [
+  {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Driver",
+  },
+],
+
   status: {
     type: String,
     enum: [

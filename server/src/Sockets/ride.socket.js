@@ -30,29 +30,88 @@ export const rideSocketHandler = (socket) => {
     Driver Accept Ride
   */
   socket.on("acceptRide", async (data) => {
-    const { rideId, driverId } = data;
 
-   if (!rideId || !driverId)
-      throw new ApiError(401, "Rider Id And Driver Id is Required");
+  const {
+    rideId,
+    driverId,
+  } = data;
 
-    const updateData = await RideDetails.findByIdAndUpdate(
+  /*
+    Update ride
+  */
+  const updatedRide =
+    await RideDetails.findByIdAndUpdate(
       rideId,
       {
         $set: {
           driver: driverId,
+          status: "accepted",
         },
       },
       {
         new: true,
-      },
-    );
-    console.log(updateData);
-  });
+      }
+    ).populate("user");
+
+  /*
+    Rider socket id
+  */
+  const riderSocketId =
+    updatedRide.user.socketId;
+
+  /*
+    Notify rider
+  */
+  io.to(riderSocketId).emit(
+    "rideAccepted",
+    updatedRide
+  );
+
+});
 
   /*
     Driver Reject Ride
   */
-  socket.on("rejectRide", async (data) => {
-    console.log(data);
-  });
+ socket.on("rejectRide", async (data) => {
+
+  const {
+    rideId,
+    driverId,
+  } = data;
+
+  /*
+    Store rejection
+  */
+  await RideDetails.findByIdAndUpdate(
+    rideId,
+    {
+      $addToSet: {
+        rejectedDrivers: driverId,
+      },
+    }
+  );
+
+});
+
+socket.on("startRide",(data)=>{
+
+  const {
+    rideId,
+    driverId,
+  } = data;
+
+  
+
+})
+
+
+
+
+socket.on("endRide",(data)=>{
+
+})
+
+
+
+
 };
