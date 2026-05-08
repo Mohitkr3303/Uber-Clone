@@ -2,10 +2,12 @@ import mongoose from "mongoose";
 
 
 const routeSchema = new mongoose.Schema({
+
   user:{
     type: mongoose.Schema.Types.ObjectId,
     ref: "User"
   },
+
   summary: String,
 
   distance: {
@@ -18,35 +20,45 @@ const routeSchema = new mongoose.Schema({
     value: Number,
   },
 
+  /*
+    ADD HERE
+  */
   pickup: {
     address: String,
+
     location: {
       type: {
         type: String,
+        enum: ["Point"],
         default: "Point",
       },
+
       coordinates: {
-        lng: Number,
-        lat: Number
+        type: [Number],
+        required: true,
       },
     },
   },
 
   destination: {
     address: String,
+
     location: {
       type: {
         type: String,
+        enum: ["Point"],
         default: "Point",
       },
+
       coordinates: {
-        lng: Number,
-        lat: Number
+        type: [Number],
+        required: true,
       },
     },
   },
 
   polyline: String,
+
 },
 { timestamps: true });
 

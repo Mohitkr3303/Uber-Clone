@@ -7,14 +7,9 @@ const rideDetailSchema = new Schema({
     ref: "User",
     required: true,
   },
-  riderRequestId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: ""
-  },
   driver: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Driver",
-    required: true,
   },
 
   route: {

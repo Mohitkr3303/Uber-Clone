@@ -17,7 +17,7 @@ const driverSchema = new Schema(
     },
     email: {
       type: String,
-      required: true
+      required: true,
     },
 
     aadharNumber: {
@@ -77,9 +77,34 @@ const driverSchema = new Schema(
       type: String,
       default: "",
     },
+    driverStatus: {
+      type: String,
+      required: true,
+      enum: ["Online", "Offline"],
+      default: "Offline",
+    },
+
+    socketId: {
+      type: String,
+    },
+
+    location: {
+      type: {
+        type: String,
+        enum: ["Point"],
+        default: "Point",
+      },
+
+      coordinates: {
+        type: [Number],
+        default: [0, 0],
+      },
+    },
   },
   { timestamps: true },
 );
+
+driverSchema.index({ location: "2dsphere" });
 
 driverSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
