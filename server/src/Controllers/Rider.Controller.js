@@ -94,37 +94,7 @@ export const requestRide = AsyncHandler(async (req, res) => {
     },
   });
 
-  console.log(nearbyDrivers);
-
-  const io = getIO();
-
-  nearbyDrivers.forEach((driver) => {
-    if (driver.socketId) {
-      io.to(driver.socketId).emit("newRideRequest", {
-        pickup: savedRoute.pickup,
-        destination: savedRoute.destination,
-        riderId: RideDetailsData._id,
-      });
-    }
-  });
-
-
-  /*
-  WAIT 30 SECONDS
-*/
-  setTimeout(async () => {
-    const ride = await RideDetails.findById(RideDetailsData._id);
-
-    /*
-    If nobody accepted
-  */
-    if (ride.status === "searching") {
-      /*
-      Notify rider
-    */
-      io.to(req.user.socketId).emit("noDriverFound");
-    }
-  }, 30000);
+  console.log(nearbyDrivers)
 
   return res
     .status(200)

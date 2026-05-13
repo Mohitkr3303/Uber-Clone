@@ -34,12 +34,7 @@ const rideDetailSchema = new Schema({
     default: "Pending"
   },
 
-  rejectedDrivers: [
-  {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Driver",
-  },
-],
+  rideOTP: String,
 
   status: {
     type: String,
@@ -53,6 +48,12 @@ const rideDetailSchema = new Schema({
     ],
     default: "searching",
   },
+  rejectedBy: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Driver"
+    }
+  ],
 },
 { timestamps: true });
 

@@ -72,16 +72,16 @@ const driverSchema = new Schema(
       type: Boolean,
       default: false,
     },
-
-    rejectionReason: {
-      type: String,
-      default: "",
-    },
     driverStatus: {
       type: String,
       required: true,
       enum: ["Online", "Offline"],
       default: "Offline",
+    },
+
+    isOnRide: {
+      type: Boolean,
+      default: false
     },
 
     socketId: {

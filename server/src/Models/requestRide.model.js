@@ -20,9 +20,6 @@ const routeSchema = new mongoose.Schema({
     value: Number,
   },
 
-  /*
-    ADD HERE
-  */
   pickup: {
     address: String,
 
