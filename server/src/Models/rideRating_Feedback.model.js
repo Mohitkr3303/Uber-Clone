@@ -18,12 +18,11 @@ const rideRatingSchema = new Schema(
     driver: {
       type: Schema.Types.ObjectId,
       ref: "Driver",
-    //   required: true,
+      //   required: true,
     },
 
     // User → Driver rating
     userRating: {
-      feedback: String,
       rating: {
         type: Number,
         min: 1,
@@ -34,7 +33,7 @@ const rideRatingSchema = new Schema(
 
     // Driver → User rating
     driverRating: {
-     feedback: String,
+      feedback: String,
       rating: {
         type: Number,
         min: 1,
@@ -42,10 +41,7 @@ const rideRatingSchema = new Schema(
       },
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-export const RideRating = mongoose.model(
-  "RideRating",
-  rideRatingSchema
-);
+export const RideRating = mongoose.model("RideRating", rideRatingSchema);

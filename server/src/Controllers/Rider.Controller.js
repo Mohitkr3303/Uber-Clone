@@ -8,6 +8,8 @@ import { RiderRequest } from "../Models/requestRide.model.js";
 import { RideDetails } from "../Models/rideDetails.model.js";
 import { Payment } from "../Models/payment.model.js";
 import { RideRating } from "../Models/rideRating_Feedback.model.js";
+import { getIO } from "../Sockets/socket.js";
+import { Driver } from "../Models/driver.model.js";
 
 export const requestRide = AsyncHandler(async (req, res) => {
   const getUser = req.user?._id;
@@ -37,10 +39,7 @@ export const requestRide = AsyncHandler(async (req, res) => {
       address: leg.end_address,
       location: {
         type: "Point",
-        coordinates: {
-          lng: leg.end_location.lng,
-          lat: leg.end_location.lat,
-        },
+        coordinates: [leg.end_location.lng, leg.end_location.lat],
       },
     },
 
@@ -52,7 +51,7 @@ export const requestRide = AsyncHandler(async (req, res) => {
   if (!savedRoute) throw new ApiError(400, "Unable to store Request Data");
 
   const distanceFare = (leg.distance?.value / 1000) * 12;
-  
+
   const RideDetailsData = await RideDetails.create({
     user: getUser,
     route: savedRoute._id,
@@ -64,7 +63,7 @@ export const requestRide = AsyncHandler(async (req, res) => {
     },
     status: "searching",
   });
-  
+
   if (!RideDetailsData)
     throw new ApiError(400, "Unable to store Ride Detail Data");
 
@@ -94,7 +93,21 @@ export const requestRide = AsyncHandler(async (req, res) => {
     },
   });
 
-  console.log(nearbyDrivers)
+  console.log(nearbyDrivers);
+
+  const io = getIO();
+
+  for (const driver of nearbyDrivers) {
+    io.to(driver.socketId).emit("newRideRequest", {
+      rideId: RideDetailsData._id,
+
+      pickup: savedRoute.pickup,
+
+      destination: savedRoute.destination,
+
+      fare: RideDetailsData.fare.totalFare,
+    });
+  }
 
   return res
     .status(200)
@@ -116,22 +129,38 @@ export const cancelRide = AsyncHandler(async (req, res) => {
 
   if (!locationId) throw new ApiError(400, "Unable to find Location Id");
 
-  const findUser = await RiderRequest.findByIdAndUpdate(
-    {
-      user: getUser,
-      _id: locationId,
-    },
-    {
-      $set: {
-        status: "cancelled",
-      },
-    },
-    {
-      new: true,
-    },
+  const findUser = await RideDetails.findOne({
+    user: getUser,
+    _id: locationId,
+  });
+
+  if (!findUser)
+  throw new ApiError(
+    400,
+    "Ride not found"
   );
 
-  if (!findUser) throw new ApiError(400, "Can't find User in Database");
+  if (findUser.status === "cancelled")
+    throw new ApiError(400, "Ride already cancelled");
+
+  if (findUser.status === "completed")
+    throw new ApiError(400, "Completed ride cannot be cancelled");
+
+  findUser.status = "cancelled";
+
+  await findUser.save();
+
+  const io = getIO();
+
+  if (findUser.driver) {
+    const driver = await Driver.findById(findUser.driver);
+
+    if (!driver) throw new ApiError(400, "Driver not Found");
+
+    io.to(driver.socketId).emit("rideCancelled", {
+      rideId: findUser._id
+    });
+  }
 
   return res
     .status(200)
@@ -201,35 +230,51 @@ export const getRideDetails = AsyncHandler(async (req, res) => {
 export const rate_feedbackDriver = AsyncHandler(async (req, res) => {
   const getUser = req.user?._id;
 
-  if (!getUser) throw new ApiError(400, "User is Unauthorized");
+  if (!getUser) {
+    throw new ApiError(401, "User is Unauthorized");
+  }
 
-  const { locationId } = req?.params;
+  const { rideId } = req.params;
 
-  if (!locationId) throw new ApiError(400, "Unable to find Location Id");
+  if (!rideId) {
+    throw new ApiError(400, "Ride ID is required");
+  }
 
-  const { rating, feedback } = req?.body;
+  const { rating, feedback } = req.body;
 
   if (typeof rating !== "number" || rating < 1 || rating > 5) {
     throw new ApiError(400, "Rating must be between 1 and 5");
   }
 
-  if (feedback && typeof feedback !== "string") {
-    throw new ApiError(400, "Feedback should be a string");
-  }
-
-  const createFeedback = await RideRating.create({
-    user: getUser,
-    ride: locationId,
-    userRating: {
-      feedback,
-      rating,
-    },
+  let rideRating = await RideRating.findOne({
+    ride: rideId,
   });
 
-  if (!createFeedback)
-    throw new ApiError(500, "Unable to create Collection in rating feedback");
+  // create if not exists
+  if (!rideRating) {
+    rideRating = await RideRating.create({
+      ride: rideId,
+      user: getUser,
+      userRating: {
+        rating,
+        feedback,
+      },
+    });
+  } else {
+    // prevent duplicate user rating
+    if (rideRating.userRating?.rating) {
+      throw new ApiError(400, "User already rated this ride");
+    }
+
+    rideRating.userRating = {
+      rating,
+      feedback,
+    };
+
+    await rideRating.save();
+  }
 
   return res
     .status(200)
-    .json(new ApiResponse(200, createFeedback, "Create Feedback successfully"));
+    .json(new ApiResponse(200, rideRating, "Driver rated successfully"));
 });

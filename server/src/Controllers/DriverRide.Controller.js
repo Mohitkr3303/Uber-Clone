@@ -4,6 +4,7 @@ import { ApiError } from "../Utils/ApiError.js";
 import { AsyncHandler } from "../Utils/asyncHandler.js";
 import { ApiResponse } from "../Utils/ApiResponse.js";
 import { Driver } from "../Models/driver.model.js";
+import { RideRating } from "../Models/rideRating_Feedback.model.js";
 
 export const acceptRide = AsyncHandler(async (req, res) => {
   const { rideId, driverId } = req.body;
@@ -109,10 +110,10 @@ export const getAvailableRides = AsyncHandler(async (req, res) => {
 
 export const startRide = AsyncHandler(async (req,res)=>{
 
-  const { rideId, driverId } = req.body;
+  const { rideId } = req.body;
 
-  if (!rideId || !driverId)
-    throw new ApiError(400, "Ride ID and Driver ID are required");
+  if (!rideId)
+    throw new ApiError(400, "Ride ID are required");
 
   const ride = await RideDetails.findById(rideId);
 
@@ -130,10 +131,10 @@ export const startRide = AsyncHandler(async (req,res)=>{
 })
 
 export const endRide = AsyncHandler(async(req,res)=>{
-  const { rideId, driverId } = req.body;
+  const { rideId } = req.body;
 
-  if (!rideId || !driverId)
-    throw new ApiError(400, "Ride ID and Driver ID are required");
+  if (!rideId)
+    throw new ApiError(400, "Ride ID are required");
 
   const ride = await RideDetails.findById(rideId);
 
@@ -157,7 +158,7 @@ export const endRide = AsyncHandler(async(req,res)=>{
   // TODO: socket io Disconnect
 
   const findDriver = await Driver.findByIdAndUpdate(
-    driverId,
+    ride.driver.toString(),
     {
       $set: {
         isOnRide: false
@@ -176,6 +177,161 @@ export const endRide = AsyncHandler(async(req,res)=>{
 
 export const cancelRideByDriver = AsyncHandler(async(req,res)=>{
 
-  
+   const { rideId, driverId } = req.body;
+
+  if (!rideId || !driverId)
+    throw new ApiError(400, "Ride ID and Driver ID are required");
+
+  const ride = await RideDetails.findById(rideId);
+
+  if(!ride) throw new ApiError(400,"Ride not found");
+
+  if(driverId !== ride.driver.toString()) throw new ApiError(400,"Driver not match");
+
+  if(ride !== "completed") throw new ApiError(400,"Unable to cancel ride now")
+
+  const driver = await Driver.findByIdAndUpdate(
+    driverId,
+    {
+      $set: {
+        isOnRide: false
+      }
+    },
+    {
+      new: true
+    }
+
+  );
+
+  ride.driver = null
+  ride.rejectedBy = driverId
+  ride.status = "searching"
+
+  const saveCancelRide = await ride.save({validateBeforeSave: false});
+
+  // Step 10 → Notify Rider
+  // Step 11 → Find Nearby Drivers Again
+  // Step 12 → Emit New Ride Request
+  // Step 13 → Timeout Again
+
+
+  return res
+  .status(200)
+  .json(new ApiResponse(200,saveCancelRide,"Ride Cancel Successfully"));
   
 })
+
+export const getDriverRideHistory = AsyncHandler(async(req,res)=>{
+  const {driverId} = req?.body;
+
+  if(!driverId) throw new ApiError(400,"Unable to get Driver ID");
+
+  const driver = await Driver.findById(driverId);
+
+  if(!driver) throw new ApiError(400,"Driver Not Found");
+
+  const rideHistory = await RideDetails.find(driver._id);
+
+  if(!rideHistory) new ApiResponse(200,"No Ride History Found");
+
+  return res
+  .status(200)
+  .json(new ApiResponse(200,rideHistory,"Ride History"))
+
+})
+
+export const getRideDetails = AsyncHandler(async(req,res)=>{
+
+  const {driverId,rideId} = req?.body;
+
+  if(!driverId || !rideId) throw new ApiError(400,"Unable to get Driver ID And Ride ID");
+
+  const driver = await Driver.findById(driverId);
+
+  if(!driver) throw new ApiError(400,"Driver Not Found");
+
+  const getRide = await RideDetails.findOne(
+    {
+      driver:driver._id,
+      _id: rideId
+    },
+  );
+
+  if(!getRide) throw new ApiError(400,"Ride Not Found");
+
+  return res
+  .status(200)
+  .json(new ApiResponse(200,getRide,"Get Current Ride Details"))
+
+});
+
+export const getEarningsSummary = AsyncHandler(async (req, res) => {
+  const { driverId } = req?.body;
+
+  if (!driverId) throw new ApiError(400, "Unable to get Driver ID");
+
+  const driver = await Driver.findById(driverId);
+
+  if (!driver) throw new ApiError(400, "Driver Not Found");
+
+  const ride = await RideDetails.find({
+    driver: driver._id,
+  });
+
+  if (!ride) throw new ApiError(400, "Ride Not Found");
+
+  return res
+  .status(200)
+  .json(new ApiResponse(200,ride,"Successfully Get Earning Summary"))
+});
+
+export const rateUserByDriver = AsyncHandler(async (req, res) => {
+
+  const driverId = req.driver?._id;
+
+  if (!driverId) {
+    throw new ApiError(401, "Driver Unauthorized");
+  }
+
+  const { rideId } = req.params;
+
+  if (!rideId) {
+    throw new ApiError(400, "Ride ID is required");
+  }
+
+  const { rating, feedback } = req.body;
+
+  if (typeof rating !== "number" || rating < 1 || rating > 5) {
+    throw new ApiError(400, "Rating must be between 1 and 5");
+  }
+
+  const rideRating = await RideRating.findOne({
+    ride: rideId,
+  });
+
+  if (!rideRating) {
+    throw new ApiError(404, "Ride rating record not found");
+  }
+
+  // prevent duplicate rating
+  if (rideRating.driverRating?.rating) {
+    throw new ApiError(400, "Driver already rated this user");
+  }
+
+  rideRating.driver = driverId;
+
+  rideRating.driverRating = {
+    rating,
+    feedback,
+  };
+
+  await rideRating.save();
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      rideRating,
+      "User rated successfully"
+    )
+  );
+});

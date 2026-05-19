@@ -2,7 +2,6 @@ import mongoose from "mongoose";
 
 
 const routeSchema = new mongoose.Schema({
-
   user:{
     type: mongoose.Schema.Types.ObjectId,
     ref: "User"
@@ -55,7 +54,6 @@ const routeSchema = new mongoose.Schema({
   },
 
   polyline: String,
-
 },
 { timestamps: true });
 
