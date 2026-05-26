@@ -38,6 +38,9 @@ const userSchema = new Schema(
     },
     savedLocation: {
       type: String,
+    },
+    socketId: {
+      type: String,
     }
   },
   { timestamps: true },

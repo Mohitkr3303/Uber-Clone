@@ -5,6 +5,7 @@ import { Server } from "socket.io";
 import { createServer } from 'node:http';
 import { initializeSocket } from "./src/Sockets/socket.js";
 
+
 const server = createServer(app)
 
 const io = new Server(server, {
@@ -20,9 +21,9 @@ initializeSocket(io);
 const Port = process.env.PORT || 3000;
 
 ConnectDB()
-  .then(() => {
-    app.on("error", (error) => {
-      console.log("ERR: ", error);
+.then(() => {
+  app.on("error", (error) => {
+    console.log("ERR: ", error);
       throw error;
     })
  

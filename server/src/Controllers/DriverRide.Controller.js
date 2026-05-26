@@ -5,6 +5,7 @@ import { AsyncHandler } from "../Utils/asyncHandler.js";
 import { ApiResponse } from "../Utils/ApiResponse.js";
 import { Driver } from "../Models/driver.model.js";
 import { RideRating } from "../Models/rideRating_Feedback.model.js";
+import { getIO } from "../Sockets/socket.js";
 
 export const acceptRide = AsyncHandler(async (req, res) => {
   const { rideId, driverId } = req.body;
@@ -37,6 +38,10 @@ export const acceptRide = AsyncHandler(async (req, res) => {
   driver.isOnRide = true
 
   await driver.save({validateBeforeSave: false});
+
+  const io = getIO()
+
+  io.to(driver.socketId).emit("ride:accepted")
 
 
   return res

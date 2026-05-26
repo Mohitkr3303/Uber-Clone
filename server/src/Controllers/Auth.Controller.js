@@ -48,7 +48,7 @@ export const registerUser = AsyncHandler(async (req, res) => {
   // validation
   if (
     [fullName, email, password, phoneNumber].some(
-      (field) => field?.trim() === ""
+      (field) => field === ""
     )
   )
     throw new ApiError(400, "All Fields Are Required");
@@ -93,7 +93,7 @@ export const loginUser = AsyncHandler(async (req, res) => {
   // check field is not empty
   // check in database
   // check password
-  // access and refresh token
+  // access and refresh token 
   // send cookies
 
   const { phoneNumber, password, email } = req.body;

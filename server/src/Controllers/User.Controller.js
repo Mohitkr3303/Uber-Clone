@@ -106,7 +106,7 @@ export const uploadProfilePicture = AsyncHandler(async (req, res) => {
     .status(200)
     .json(new ApiResponse(200, {}, "Profile Image Updated Successfully"));
 });
-
+ 
 export const deleteAccount = AsyncHandler(async (req, res) => {
   const getUser = req.user?._id;
 
