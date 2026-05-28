@@ -2,6 +2,7 @@ import { Router } from "express";
 import { loginDriver, logoutDriver, registerDriver } from "../Controllers/DriverAuth.Controller.js";
 import { Upload } from "../Middleware/Multer.middleware.js";
 import { driverVerifyJWT } from "../Middleware/Auth.Middleware.js";
+import { toggleAvailability } from "../Controllers/DriverAvailability.Controller.js";
 
 
 const router = Router();
@@ -33,7 +34,8 @@ router.route("/register").post(Upload.fields([
     }
 ]),registerDriver);
 
-router.route("/login").post(driverVerifyJWT,loginDriver);
+router.route("/login").post(loginDriver);
 router.route("/logout").post(driverVerifyJWT,logoutDriver);
+router.route("/toggleAvailability").post(driverVerifyJWT,toggleAvailability);
 
 export default router;   

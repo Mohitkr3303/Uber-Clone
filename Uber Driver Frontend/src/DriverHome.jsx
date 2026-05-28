@@ -1,259 +1,34 @@
-import React, {
-  useEffect,
-  useState,
-} from "react";
+import { io } from "socket.io-client";
+import { useEffect } from "react";
+import { socket } from "./socket/socket";
 
-import axios from "axios";
-import { socket }
-from "./socket/socket.js";
 
 function DriverHome() {
-
-  const driverId =
-    "YOUR_DRIVER_ID";
-
-  const [ride, setRide] =
-    useState(null);
-
-  // ====================
-  // DRIVER ONLINE
-  // ====================
   useEffect(() => {
+    
+    // navigator.geolocation.getCurrentPosition((data)=> console.log(data));
+  //   socket.on("testSocket", (data) => {
+  //   console.log(data);
+  // });
+    socket.on("connection", () => {
+      console.log("Socket Connected:", socket.id);
+    });
 
-    socket.emit(
-      "driver:online",
-      driverId
-    );
+    socket.emit("driver:online","6a17ee349c43fd4a4ce67c6b")
 
-    console.log(
-      "Driver Online"
-    );
 
-  }, []);
+    socket.on("newRideRequest", (data) => {
+      console.log("NEW RIDE RECEIVED", data);
 
-  // ====================
-  // RECEIVE NEW RIDE
-  // ====================
-  useEffect(() => {
-
-    socket.on(
-      "ride:new",
-      (rideData) => {
-
-        console.log(
-          "New Ride",
-          rideData
-        );
-
-        setRide(rideData);
-      }
-    );
+      alert("New Ride Request");
+    });
 
     return () => {
-      socket.off(
-        "ride:new"
-      );
+      socket.off("newRideRequest");
     };
-
   }, []);
 
-  // ====================
-  // ACCEPT RIDE
-  // ====================
-  const acceptRide =
-    async () => {
-
-    try {
-
-      const response =
-        await axios.post(
-          "http://localhost:3000/api/ride/acceptRide",
-          {
-            rideId: ride._id,
-            driverId,
-          }
-        );
-
-      console.log(
-        response.data
-      );
-
-      alert(
-        "Ride Accepted"
-      );
-
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
-  // ====================
-  // REJECT RIDE
-  // ====================
-  const rejectRide =
-    async () => {
-
-    try {
-
-      await axios.post(
-        "http://localhost:3000/api/ride/rejectRide",
-        {
-          rideId: ride._id,
-          driverId,
-        }
-      );
-
-      setRide(null);
-
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
-  // ====================
-  // LIVE LOCATION
-  // ====================
-  useEffect(() => {
-
-    if (!ride) return;
-
-    const watchId =
-      navigator.geolocation
-        .watchPosition(
-          (position) => {
-
-            socket.emit(
-              "driver:location",
-              {
-                rideId:
-                  ride._id,
-
-                lat:
-                  position
-                  .coords
-                  .latitude,
-
-                lng:
-                  position
-                  .coords
-                  .longitude,
-              }
-            );
-
-          }
-        );
-
-    return () => {
-      navigator.geolocation
-        .clearWatch(
-          watchId
-        );
-    };
-
-  }, [ride]);
-
-  // ====================
-  // START RIDE
-  // ====================
-  const startRide =
-    async () => {
-
-    await axios.post(
-      "http://localhost:3000/api/ride/startRide",
-      {
-        rideId: ride._id,
-      }
-    );
-
-    socket.emit(
-      "ride:started",
-      {
-        rideId:
-          ride._id,
-      }
-    );
-  };
-
-  // ====================
-  // COMPLETE RIDE
-  // ====================
-  const completeRide =
-    async () => {
-
-    await axios.post(
-      "http://localhost:3000/api/ride/endRide",
-      {
-        rideId:
-          ride._id,
-      }
-    );
-
-    socket.emit(
-      "ride:completed",
-      {
-        rideId:
-          ride._id,
-      }
-    );
-
-    setRide(null);
-  };
-
-  return (
-    <div>
-
-      <h1>
-        Driver Panel
-      </h1>
-
-      {ride && (
-        <div>
-
-          <h2>
-            New Ride
-          </h2>
-
-          <p>
-            Ride ID:
-            {ride._id}
-          </p>
-
-          <button
-            onClick={
-              acceptRide
-            }
-          >
-            Accept
-          </button>
-
-          <button
-            onClick={
-              rejectRide
-            }
-          >
-            Reject
-          </button>
-
-          <button
-            onClick={
-              startRide
-            }
-          >
-            Start Ride
-          </button>
-
-          <button
-            onClick={
-              completeRide
-            }
-          >
-            End Ride
-          </button>
-
-        </div>
-      )}
-    </div>
-  );
+  return <div>Driver Dashboard</div>;
 }
 
 export default DriverHome;

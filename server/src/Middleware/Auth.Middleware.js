@@ -24,17 +24,21 @@ export const verifyJWT = AsyncHandler(async (req,_,next)=>{
 
 })
 
-export const driverVerifyJWT = AsyncHandler(async(req,res,next)=>{
+export const driverVerifyJWT = AsyncHandler(async(req,_,next)=>{
     try {
         const getDriverAccessToken = req.cookies?.driverAccessToken || req.header("Authorization")?.replace("Bearer ", "");
+
+        console.log("getDriverAccessToken: ",getDriverAccessToken)
     
         if(!getDriverAccessToken) throw new ApiError(401,"Unauthorized Request");
     
         const decodeToken = jwt.verify(getDriverAccessToken,process.env.DRIVER_ACCESS_TOKEN_SECRET)
     
         const driver = await Driver.findById(decodeToken?._id).select("-password -refreshToken");
+
+        console.log("driver: ",driver)
     
-        if(!findUser) throw new ApiError(401,"Invalid Access Token");
+        if(!driver) throw new ApiError(401,"Invalid Access Token");
     
         req.driver = driver;
     

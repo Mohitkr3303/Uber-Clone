@@ -15,6 +15,9 @@ const generate_Access_And_Refresh_Token_Driver = async(userId)=>{
   const generateRefreshToken = await getUser.generateRefreshToken();
   const generateAccessToken = await getUser.generateAccessToken();
 
+  console.log("generateRefreshToken: ",generateRefreshToken)
+  console.log("generateAccessToken: ",generateAccessToken)
+
   getUser.refreshToken = generateRefreshToken
 
   await getUser.save({ validateBeforeSave: false });
@@ -128,11 +131,14 @@ export const registerDriver = AsyncHandler(async (req, res) => {
 export const loginDriver = AsyncHandler(async(req,res)=>{
   const {driver_Password,driver_PhoneNumber} = req.body
 
+  console.log("generateRefreshToken: ",driver_Password)
+  console.log("generateAccessToken: ",driver_PhoneNumber)
+
   if(
-    [driver_Password,driver_PhoneNumber].some((field)=> field?.trim() == "")
+    [driver_Password,driver_PhoneNumber].some((field)=> field == "")
   )throw new ApiError(400,"All Fields Are Required")
 
-  const findUser = await Driver.findOne(driver_PhoneNumber);
+  const findUser = await Driver.findOne({phoneNumber:driver_PhoneNumber});
 
   if(!findUser) throw new ApiError(400,"Phone Number is Incorrect");
 
@@ -142,7 +148,10 @@ export const loginDriver = AsyncHandler(async(req,res)=>{
 
   const { generateAccessToken, generateRefreshToken } = await generate_Access_And_Refresh_Token_Driver(findUser?._id);
 
-  const getLoggedInUser = await findUser.findById(findUser?._id).select("-password -refreshToken");
+  console.log("generateRefreshToken: ",generateRefreshToken)
+  console.log("generateAccessToken: ",generateAccessToken)
+
+  const getLoggedInUser = await Driver.findById(findUser?._id).select("-password -refreshToken");
   
   const options = {
     httpOnly: true,

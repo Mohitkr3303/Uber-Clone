@@ -8,6 +8,12 @@ export const initializeSocket = (server) => {
 
   io.on("connection", (socket) => {
 
+    console.log("Socket Connected:", socket.id);
+
+  // socket.emit("testSocket", {
+  //   message: "Socket is working",
+  // });
+
     console.log("Connected:", socket.id);
 
     // Driver Online
@@ -19,7 +25,7 @@ export const initializeSocket = (server) => {
           driverId,
           {
             socketId: socket.id,
-            isAvailable: true,
+            isOnRide: true,
           }
         );
       }

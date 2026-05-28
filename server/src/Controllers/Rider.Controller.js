@@ -12,13 +12,24 @@ import { getIO } from "../Sockets/socket.js";
 import { Driver } from "../Models/driver.model.js";
 
 export const requestRide = AsyncHandler(async (req, res) => {
+  console.log("Controller Hit");
+
   const getUser = req.user?._id;
 
   if (!getUser) throw new ApiError(400, "User is Unauthorized");
+
+  console.log("User Found:", getUser);
+
   const googleData = req.body;
+
+  if (!googleData?.routes?.length) {
+    throw new ApiError(400, "Invalid Google Route Data");
+  }
 
   const route = googleData.routes[0];
   const leg = route.legs[0];
+
+  console.log("Route Data Received");
 
   const routeData = {
     user: getUser,
@@ -48,7 +59,11 @@ export const requestRide = AsyncHandler(async (req, res) => {
 
   const savedRoute = await RiderRequest.create(routeData);
 
-  if (!savedRoute) throw new ApiError(400, "Unable to store Request Data");
+  console.log("Saved Route:", savedRoute?._id);
+
+  if (!savedRoute) {
+    throw new ApiError(400, "Unable to store Request Data");
+  }
 
   const distanceFare = (leg.distance?.value / 1000) * 12;
 
@@ -59,26 +74,24 @@ export const requestRide = AsyncHandler(async (req, res) => {
       baseFare: 50,
       distanceFare,
       timeFare: 0,
-      totalFare: 50 + distanceFare + 0,
+      totalFare: 50 + distanceFare,
     },
     status: "searching",
   });
 
-  if (!RideDetailsData)
-    throw new ApiError(400, "Unable to store Ride Detail Data");
+  console.log("Ride Details Created:", RideDetailsData?._id);
 
-  /*
-  FIND NEARBY DRIVERS
-*/
+  const allDrivers = await Driver.find();
+  console.log(allDrivers);
+
   const pickupLongitude = leg.start_location.lng;
-
   const pickupLatitude = leg.start_location.lat;
 
   const nearbyDrivers = await Driver.find({
     driverStatus: "Online",
 
     _id: {
-      $nin: ride.rejectedDrivers,
+      $nin: [],
     },
 
     location: {
@@ -87,37 +100,36 @@ export const requestRide = AsyncHandler(async (req, res) => {
           type: "Point",
           coordinates: [pickupLongitude, pickupLatitude],
         },
-
-        $maxDistance: 5000,
+        $maxDistance: 50000,
       },
     },
   });
 
-  console.log(nearbyDrivers);
+  console.log("Nearby Drivers:", nearbyDrivers.length);
 
   const io = getIO();
 
   for (const driver of nearbyDrivers) {
+    console.log("Sending ride request to:", driver?.socketId);
+
     io.to(driver.socketId).emit("newRideRequest", {
       rideId: RideDetailsData._id,
-
       pickup: savedRoute.pickup,
-
       destination: savedRoute.destination,
-
       fare: RideDetailsData.fare.totalFare,
     });
   }
 
-  return res
-    .status(200)
-    .json(
-      new ApiResponse(
-        200,
-        { savedRoute, RideDetailsData },
-        "Ride Request is Successfully",
-      ),
-    );
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        savedRoute,
+        RideDetailsData,
+      },
+      "Ride Request is Successfully",
+    ),
+  );
 });
 
 export const cancelRide = AsyncHandler(async (req, res) => {
@@ -134,11 +146,7 @@ export const cancelRide = AsyncHandler(async (req, res) => {
     _id: locationId,
   });
 
-  if (!findUser)
-  throw new ApiError(
-    400,
-    "Ride not found"
-  );
+  if (!findUser) throw new ApiError(400, "Ride not found");
 
   if (findUser.status === "cancelled")
     throw new ApiError(400, "Ride already cancelled");
@@ -158,7 +166,7 @@ export const cancelRide = AsyncHandler(async (req, res) => {
     if (!driver) throw new ApiError(400, "Driver not Found");
 
     io.to(driver.socketId).emit("rideCancelled", {
-      rideId: findUser._id
+      rideId: findUser._id,
     });
   }
 

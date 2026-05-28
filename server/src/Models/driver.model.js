@@ -97,7 +97,7 @@ const driverSchema = new Schema(
 
       coordinates: {
         type: [Number],
-        default: [0, 0],
+        default: [77.0808, 28.4663],
       },
     },
   },
