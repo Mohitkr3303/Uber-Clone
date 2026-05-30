@@ -79,10 +79,10 @@ export const requestRide = AsyncHandler(async (req, res) => {
     status: "searching",
   });
 
-  console.log("Ride Details Created:", RideDetailsData?._id);
+ // console.log("Ride Details Created:", RideDetailsData?._id);
 
   const allDrivers = await Driver.find();
-  console.log(allDrivers);
+  // console.log(allDrivers);
 
   const pickupLongitude = leg.start_location.lng;
   const pickupLatitude = leg.start_location.lat;

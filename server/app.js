@@ -9,10 +9,19 @@ app.use(express.json({limit: "28kb"}));
 app.use(express.urlencoded({extended: true,limit: "28kb"}));
 app.use(express.static("Public"));
 app.use(cookieParser());
-app.use(cors({
-    origin: process.env.CORS_ORIGIN,
-    credentials: true
-}));
+// app.use(cors({
+//     origin: process.env.CORS_ORIGIN,
+//     credentials: true
+// }));
+
+app.use(
+  cors({
+    origin: "http://localhost:5173", // exact frontend URL
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE"],
+  })
+);
+
 
 const worker = await createWorker("eng");
 

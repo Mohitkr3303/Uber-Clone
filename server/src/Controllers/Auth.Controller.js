@@ -121,7 +121,7 @@ export const loginUser = AsyncHandler(async (req, res) => {
 
   const options = {
     httpOnly: true,
-    secure: true,
+    secure: false, // localhost
   };
 
   return res

@@ -11,7 +11,7 @@ from "./socket/socket.js";
 function UserHome() {
 
   const userId =
-   "YOUR_USER_ID";
+   "6a17ddc97f78bc021a9c3cab";
 
   const [
     driverLocation,
@@ -33,37 +33,120 @@ function UserHome() {
   // ===================
   // BOOK RIDE
   // ===================
-  const bookRide =
- async () => {
+ const bookRide = async () => {
+  const data = {
+    geocoded_waypoints: [
+      {
+        geocoder_status: "OK",
+        place_id: "pickup_place_id",
+        types: ["street_address"],
+      },
+      {
+        geocoder_status: "OK",
+        place_id: "destination_place_id",
+        types: ["street_address"],
+      },
+    ],
+
+    routes: [
+      {
+        summary: "NH48",
+
+        legs: [
+          {
+            start_address:
+              "Connaught Place, New Delhi, India",
+
+            end_address:
+              "Gurgaon, Haryana, India",
+
+            start_location: {
+              lat: 28.6139,
+              lng: 77.209,
+            },
+
+            end_location: {
+              lat: 28.4595,
+              lng: 77.0266,
+            },
+
+            distance: {
+              text: "32.5 km",
+              value: 32500,
+            },
+
+            duration: {
+              text: "48 mins",
+              value: 2880,
+            },
+
+            steps: [
+              {
+                distance: {
+                  text: "5 km",
+                  value: 5000,
+                },
+
+                duration: {
+                  text: "10 mins",
+                  value: 600,
+                },
+
+                html_instructions:
+                  "Head southwest on Outer Circle",
+
+                travel_mode: "DRIVING",
+              },
+
+              {
+                distance: {
+                  text: "27.5 km",
+                  value: 27500,
+                },
+
+                duration: {
+                  text: "38 mins",
+                  value: 2280,
+                },
+
+                html_instructions:
+                  "Take NH48 toward Gurgaon",
+
+                travel_mode: "DRIVING",
+              },
+            ],
+          },
+        ],
+
+        overview_polyline: {
+          points:
+            "a~l~Fjk~uOwHJy@Pz@b@f@l@p@r@v@x@~@|@`A|A~AjBvBzB|BnCrCtCvDvDfEvExFvGxHxIzJzK|L~MnN|OpP|QrRtStTuUvVvWxXzY|Z~[`\\~]^_@`AaBbCcDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyYzZaAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvV",
+        },
+      },
+    ],
+
+    status: "OK",
+  };
 
   try {
-
-    const response =
-      await axios.post(
-        "http://localhost:8000/api/v1/user/requestRider",
-        {
-          pickup:
-            "Location A",
-
-          destination:
-            "Location B",
+    const response = await axios.post(
+      "http://localhost:8000/api/v1/Rider/requestRider",
+      data,
+      {
+        withCredentials: true, // IMPORTANT
+        headers: {
+          "Content-Type":
+            "application/json",
         },
-        {
-          headers: {
-            Authorization:
-              `Bearer ${token}`,
-          },
-        }
-      );
-
-    console.log(
-      response.data
+      }
     );
 
+    console.log(response.data);
   } catch (error) {
-
     console.log(
-      error.response?.data
+      "Error:",
+      error.response?.data ||
+        error.message
     );
   }
 };

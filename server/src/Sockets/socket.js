@@ -1,4 +1,5 @@
 import { Driver } from "../Models/driver.model.js";
+import { RideDetails } from "../Models/rideDetails.model.js";
 import { User } from "../Models/User.model.js";
 
 let io;
@@ -26,6 +27,35 @@ export const initializeSocket = (server) => {
           {
             socketId: socket.id,
             isOnRide: true,
+          }
+        );
+      }
+    );
+
+    // Driver Accept
+    socket.on(
+      "driver:accept",
+      async (data) => {
+
+        await RideDetails.findByIdAndUpdate(
+          data.rideId,
+          {
+            driver: data.driverId,
+            status: "accepted"
+          }
+        );
+      }
+    );
+
+    // Driver Reject
+    socket.on(
+      "driver:reject",
+      async (data) => {
+
+        await RideDetails.findByIdAndUpdate(
+          data.rideId,
+          {
+            rejectedBy: [data.driverId],
           }
         );
       }
@@ -59,6 +89,8 @@ export const initializeSocket = (server) => {
           await RideDetails.findById(
             rideId
           ).populate("user");
+
+          console.log(ride)
 
         if (!ride?.user?.socketId)
           return;
