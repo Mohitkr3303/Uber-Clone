@@ -1,219 +1,123 @@
-import {
-  useEffect,
-  useState,
-} from "react";
-
+import { useEffect, useState } from "react";
 import axios from "axios";
-
-import { socket }
-from "../socket/socket.js";
+import { socket } from "../socket/socket.js";
+import MapComponent from "../components/MapComponent.jsx";
 
 function UserHome() {
-  const [userId,setUserId] = useState(localStorage.getItem("driver")._id)
+  const CustomerID = JSON.parse(
+    localStorage.getItem("customer")
+  )?._id;
+  const [pickup, setPickup] =
+  useState(null);
 
+const [
+  destination,
+  setDestination,
+] = useState(null);
 
-  const [
-    driverLocation,
-    setDriverLocation,
-  ] = useState(null);
+  const [driverLocation, setDriverLocation] =
+    useState(null);
+
+  const [rideStatus, setRideStatus] =
+    useState("Idle");
 
   // ===================
   // USER ONLINE
   // ===================
   useEffect(() => {
-
     socket.emit(
       "user:online",
-      userId
+      CustomerID
     );
-
   }, []);
 
   // ===================
   // BOOK RIDE
   // ===================
- const bookRide = async () => {
-  const data = {
-    geocoded_waypoints: [
-      {
-        geocoder_status: "OK",
-        place_id: "pickup_place_id",
-        types: ["street_address"],
-      },
-      {
-        geocoder_status: "OK",
-        place_id: "destination_place_id",
-        types: ["street_address"],
-      },
-    ],
+  const bookRide = async () => {
+    const data = {
+  pickup: {
+    address:
+      "Connaught Place",
+    lat: pickup[0],
+    lng: pickup[1],
+  },
 
-    routes: [
-      {
-        summary: "NH48",
-
-        legs: [
-          {
-            start_address:
-              "Connaught Place, New Delhi, India",
-
-            end_address:
-              "Gurgaon, Haryana, India",
-
-            start_location: {
-              lat: 28.6139,
-              lng: 77.209,
-            },
-
-            end_location: {
-              lat: 28.4595,
-              lng: 77.0266,
-            },
-
-            distance: {
-              text: "32.5 km",
-              value: 32500,
-            },
-
-            duration: {
-              text: "48 mins",
-              value: 2880,
-            },
-
-            steps: [
-              {
-                distance: {
-                  text: "5 km",
-                  value: 5000,
-                },
-
-                duration: {
-                  text: "10 mins",
-                  value: 600,
-                },
-
-                html_instructions:
-                  "Head southwest on Outer Circle",
-
-                travel_mode: "DRIVING",
-              },
-
-              {
-                distance: {
-                  text: "27.5 km",
-                  value: 27500,
-                },
-
-                duration: {
-                  text: "38 mins",
-                  value: 2280,
-                },
-
-                html_instructions:
-                  "Take NH48 toward Gurgaon",
-
-                travel_mode: "DRIVING",
-              },
-            ],
-          },
-        ],
-
-        overview_polyline: {
-          points:
-            "a~l~Fjk~uOwHJy@Pz@b@f@l@p@r@v@x@~@|@`A|A~AjBvBzB|BnCrCtCvDvDfEvExFvGxHxIzJzK|L~MnN|OpP|QrRtStTuUvVvWxXzY|Z~[`\\~]^_@`AaBbCcDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyYzZaAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvV",
-        },
-      },
-    ],
-
-    status: "OK",
-  };
-
-  try {
-    const response = await axios.post(
-      "http://localhost:8000/api/v1/Rider/requestRider",
-      data,
-      {
-        withCredentials: true, // IMPORTANT
-        headers: {
-          "Content-Type":
-            "application/json",
-        },
-      }
-    );
-
-    console.log(response.data);
-  } catch (error) {
-    console.log(
-      "Error:",
-      error.response?.data ||
-        error.message
-    );
-  }
+  destination: {
+    address:
+      "Gurgaon",
+    lat: destination[0],
+    lng: destination[1],
+  },
 };
 
+    try {
+      setRideStatus(
+        "Searching Driver..."
+      );
+
+      const response =
+        await axios.post(
+          "http://localhost:8000/api/v1/Rider/requestRider",
+          data,
+          {
+            withCredentials: true,
+            headers: {
+              "Content-Type":
+                "application/json",
+            },
+          }
+        );
+
+      console.log(
+        response.data
+      );
+    } catch (error) {
+      console.log(
+        error.response?.data ||
+          error.message
+      );
+
+      setRideStatus(
+        "Booking Failed"
+      );
+    }
+  };
+
   // ===================
-  // RIDE ACCEPTED
+  // SOCKET EVENTS
   // ===================
   useEffect(() => {
-
     socket.on(
       "ride:accepted",
       (ride) => {
+        setRideStatus(
+          "Driver Assigned"
+        );
 
         alert(
           "Driver Accepted Ride"
         );
 
-        console.log(
-          ride
-        );
+        console.log(ride);
       }
     );
 
-    return () => {
-      socket.off(
-        "ride:accepted"
-      );
-    };
-
-  }, []);
-
-  // ===================
-  // LIVE LOCATION
-  // ===================
-  useEffect(() => {
-
     socket.on(
       "driver:liveLocation",
-      (
-        location
-      ) => {
-
-        console.log(
-          location
-        );
-
+      (location) => {
         setDriverLocation(
           location
         );
       }
     );
 
-    return () => {
-      socket.off(
-        "driver:liveLocation"
-      );
-    };
-
-  }, []);
-
-  // ===================
-  // RIDE STARTED
-  // ===================
-  useEffect(() => {
-
     socket.on(
       "ride:started",
       () => {
+        setRideStatus(
+          "Ride Started"
+        );
 
         alert(
           "Ride Started"
@@ -221,22 +125,12 @@ function UserHome() {
       }
     );
 
-    return () => {
-      socket.off(
-        "ride:started"
-      );
-    };
-
-  }, []);
-
-  // ===================
-  // RIDE COMPLETED
-  // ===================
-  useEffect(() => {
-
     socket.on(
       "ride:completed",
       () => {
+        setRideStatus(
+          "Ride Completed"
+        );
 
         alert(
           "Ride Completed"
@@ -246,51 +140,118 @@ function UserHome() {
 
     return () => {
       socket.off(
+        "ride:accepted"
+      );
+
+      socket.off(
+        "driver:liveLocation"
+      );
+
+      socket.off(
+        "ride:started"
+      );
+
+      socket.off(
         "ride:completed"
       );
     };
-
   }, []);
 
   return (
-    <div>
+    <div className="min-h-screen bg-gray-100 flex justify-center items-center p-5">
+      <div className="bg-white shadow-2xl rounded-3xl p-8 w-full max-w-md">
 
-      <h1>
-        User Panel
-      </h1>
+        {/* Header */}
+        <div className="text-center mb-6">
+          <h1 className="text-3xl font-bold">
+            🚖 Ride Booking
+          </h1>
 
-      <button
-        onClick={
-          bookRide
-        }
-      >
-        Book Ride
-      </button>
+          <p className="text-gray-500 mt-2">
+            Welcome Customer
+          </p>
+        </div>
 
-      {driverLocation && (
-        <div>
-
-          <h2>
-            Driver Live
-            Location
+        {/* Ride Info */}
+        <div className="bg-gray-50 rounded-2xl p-4 mb-5 border">
+          <h2 className="font-semibold text-lg mb-3">
+            Trip Details
           </h2>
 
-          <p>
-            Latitude:
-            {
-              driverLocation.lat
-            }
-          </p>
+          <div className="space-y-4">
 
-          <p>
-            Longitude:
-            {
-              driverLocation.lng
-            }
-          </p>
+  <div>
+    <p className="text-sm text-gray-500 mb-2">
+      Pickup Location
+    </p>
 
+    <MapComponent
+      position={pickup}
+      setPosition={
+        setPickup
+      }
+    />
+  </div>
+
+  <div>
+    <p className="text-sm text-gray-500 mb-2">
+      Destination
+      Location
+    </p>
+
+    <MapComponent
+      position={
+        destination
+      }
+      setPosition={
+        setDestination
+      }
+    />
+  </div>
+
+</div>
         </div>
-      )}
+
+        {/* Ride Status */}
+        <div className="bg-black text-white rounded-2xl p-4 mb-5 text-center">
+          <p className="text-sm text-gray-300">
+            Ride Status
+          </p>
+
+          <h2 className="text-xl font-bold mt-1">
+            {rideStatus}
+          </h2>
+        </div>
+
+        {/* Driver Location */}
+        {driverLocation && (
+  <div className="mb-5">
+    <h2 className="font-bold text-lg mb-2">
+      Driver Tracking
+    </h2>
+
+    <MapComponent
+      pickup={pickup}
+      destination={
+        destination
+      }
+      driverLocation={
+        driverLocation
+      }
+    />
+  </div>
+)}
+
+        {/* Button */}
+        <button
+          onClick={
+            bookRide
+          }
+          className="w-full bg-black text-white py-3 rounded-2xl font-semibold hover:scale-105 transition duration-300"
+        >
+          Book Ride
+        </button>
+      </div>
     </div>
   );
 }

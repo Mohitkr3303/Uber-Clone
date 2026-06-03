@@ -126,13 +126,10 @@ export const registerDriver = AsyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(new ApiResponse(200, findUser, "Driver Register Successfully"));
-});
+}); 
 
 export const loginDriver = AsyncHandler(async(req,res)=>{
   const {driver_Password,driver_PhoneNumber} = req.body
-
-  console.log("generateRefreshToken: ",driver_Password)
-  console.log("generateAccessToken: ",driver_PhoneNumber)
 
   if(
     [driver_Password,driver_PhoneNumber].some((field)=> field == "")
@@ -147,9 +144,6 @@ export const loginDriver = AsyncHandler(async(req,res)=>{
   if(!checkPassword) throw new ApiError(400,"Password is Incorrect");
 
   const { generateAccessToken, generateRefreshToken } = await generate_Access_And_Refresh_Token_Driver(findUser?._id);
-
-  console.log("generateRefreshToken: ",generateRefreshToken)
-  console.log("generateAccessToken: ",generateAccessToken)
 
   const getLoggedInUser = await Driver.findById(findUser?._id).select("-password -refreshToken");
   

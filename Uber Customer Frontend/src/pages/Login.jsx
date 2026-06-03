@@ -1,6 +1,6 @@
 import { useState } from "react";
 import axios from "axios";
-import { setDriver } from "../redux/Slices/authSlice";
+import { setCustomer } from "../redux/Slices/authSlice";
 import { useDispatch } from "react-redux";
 
 const Login = () => {
@@ -42,13 +42,13 @@ const Login = () => {
       if(response.data.statusCode === 200 && response.data.success === true){
         // save in localStorage
         localStorage.setItem(
-          "driver",
+          "customer",
           JSON.stringify(response.data.data.user))
 
-          const Driver = localStorage.getItem("driver");
+          const Customer = localStorage.getItem("customer");
 
-          console.log("Driver: ",Driver)
-          dispatch(setDriver(Driver));
+          console.log("Customer: ",Customer)
+          dispatch(setCustomer(Customer));
 
       }
       

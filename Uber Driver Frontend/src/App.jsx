@@ -1,7 +1,4 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
+
 import './App.css'
 import DriverHome from './pages/DriverHome'
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
@@ -9,9 +6,11 @@ import Register from './pages/Register'
 import Login from './pages/Login'
 
 function App() {
-  const [count, setCount] = useState(0)
 
+  const DriverID = JSON.parse(localStorage.getItem("driver"))?._id;
   return (
+    <>
+    {DriverID ? (
     <BrowserRouter>
       {/* Navigation */}
       <nav>
@@ -27,6 +26,10 @@ function App() {
         <Route path="/register" element={<Register />} />
       </Routes>
     </BrowserRouter>
+
+    ) : <Login/>
+    }
+    </>
   )
 }
 

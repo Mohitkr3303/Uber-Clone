@@ -16,7 +16,10 @@ app.use(cookieParser());
 
 app.use(
   cors({
-    origin: "http://localhost:5173", // exact frontend URL
+    origin: [
+      "http://localhost:5174",
+      "http://localhost:5173", // if using another Vite port
+    ],
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE"],
   })

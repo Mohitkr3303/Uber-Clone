@@ -1,7 +1,7 @@
 import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
-  driver: null,
+  customer: null,
 };
 
 const authSlice = createSlice({
@@ -10,19 +10,19 @@ const authSlice = createSlice({
   initialState,
 
   reducers: {
-    setDriver: (state, action) => {
-      state.driver = action.payload;
+    setCustomer: (state, action) => {
+      state.customer = action.payload;
     },
 
-    logoutDriver: (state) => {
-      state.driver = null;
+    logoutCustomer: (state) => {
+      state.customer = null;
     },
   },
 });
 
 export const {
-  setDriver,
-  logoutDriver,
+  setCustomer,
+  logoutCustomer,
 } = authSlice.actions;
 
 export default authSlice.reducer;

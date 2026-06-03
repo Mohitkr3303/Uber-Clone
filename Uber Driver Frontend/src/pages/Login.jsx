@@ -1,11 +1,15 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import axios from "axios";
+import { useDispatch } from "react-redux";
+import { setDriver } from "../redux/Slices/authSlice.js";
 
 const Login = () => {
+
   const [formData, setFormData] = useState({
     driver_PhoneNumber: "",
     driver_Password: "",
   });
+  const dispatch = useDispatch()
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -33,6 +37,18 @@ const Login = () => {
       );
 
       console.log(response.data);
+      if(response.data.statusCode === 200 && response.data.success === true){
+              // save in localStorage
+              localStorage.setItem(
+                "driver",
+                JSON.stringify(response.data.data))
+      
+                const Driver = localStorage.getItem("driver");
+      
+                console.log("Driver: ",Driver) 
+                dispatch(setDriver(Driver));
+      
+            }
 
       setMessage("Login Successful ✅");
     } catch (error) {

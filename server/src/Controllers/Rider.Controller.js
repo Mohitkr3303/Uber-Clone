@@ -20,41 +20,32 @@ export const requestRide = AsyncHandler(async (req, res) => {
 
   console.log("User Found:", getUser);
 
-  const googleData = req.body;
-
-  if (!googleData?.routes?.length) {
-    throw new ApiError(400, "Invalid Google Route Data");
-  }
-
-  const route = googleData.routes[0];
-  const leg = route.legs[0];
+  const { pickup, destination } = req.body;
 
   console.log("Route Data Received");
 
   const routeData = {
     user: getUser,
-    summary: route.summary,
-
-    distance: leg.distance,
-    duration: leg.duration,
 
     pickup: {
-      address: leg.start_address,
+      address: pickup.address,
+
       location: {
         type: "Point",
-        coordinates: [leg.start_location.lng, leg.start_location.lat],
+
+        coordinates: [pickup.lng, pickup.lat],
       },
     },
 
     destination: {
-      address: leg.end_address,
+      address: destination.address,
+
       location: {
         type: "Point",
-        coordinates: [leg.end_location.lng, leg.end_location.lat],
+
+        coordinates: [destination.lng, destination.lat],
       },
     },
-
-    polyline: route.overview_polyline.points,
   };
 
   const savedRoute = await RiderRequest.create(routeData);
@@ -65,7 +56,33 @@ export const requestRide = AsyncHandler(async (req, res) => {
     throw new ApiError(400, "Unable to store Request Data");
   }
 
-  const distanceFare = (leg.distance?.value / 1000) * 12;
+  function calculateDistance(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((lat1 * Math.PI) / 180) *
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    return R * c;
+  }
+
+  const km = calculateDistance(
+    pickup.lat,
+    pickup.lng,
+    destination.lat,
+    destination.lng,
+  );
+
+  const distanceFare = km * 12;
 
   const RideDetailsData = await RideDetails.create({
     user: getUser,
@@ -79,13 +96,13 @@ export const requestRide = AsyncHandler(async (req, res) => {
     status: "searching",
   });
 
- // console.log("Ride Details Created:", RideDetailsData?._id);
+  // console.log("Ride Details Created:", RideDetailsData?._id);
 
   const allDrivers = await Driver.find();
   // console.log(allDrivers);
 
-  const pickupLongitude = leg.start_location.lng;
-  const pickupLatitude = leg.start_location.lat;
+  const pickupLongitude = pickup.lng;
+  const pickupLatitude = pickup.lat;
 
   const nearbyDrivers = await Driver.find({
     driverStatus: "Online",
