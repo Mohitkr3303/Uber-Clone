@@ -21,7 +21,7 @@ app.use(
       "http://localhost:5173", // if using another Vite port
     ],
     credentials: true,
-    methods: ["GET", "POST", "PUT", "DELETE"],
+    methods: ["GET", "POST", "PUT", "DELETE","PATCH"],
   })
 );
 

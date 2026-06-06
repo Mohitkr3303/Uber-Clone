@@ -116,6 +116,11 @@ export const deleteAccount = AsyncHandler(async (req, res) => {
 
   if (!findUser) throw new ApiError(500, "Can't Find User");
 
+  const options = {
+    httpOnly: true,
+    secure: false, // localhost
+  };
+
   return res
     .status(200)
     .clearCookie("accessToken", options)

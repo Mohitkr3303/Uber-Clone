@@ -1,5 +1,7 @@
 import { useState } from "react";
 import axios from "axios";
+import { registerUser } from "../service/userApi.js";
+import { Await } from "react-router-dom";
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -26,18 +28,9 @@ const Register = () => {
       setLoading(true);
       setMessage("");
 
-      const response = await axios.post(
-        "http://localhost:8000/api/v1/users/register",
-        formData,
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-          withCredentials: true,
-        }
-      );
+      const response = await registerUser(formData)
 
-      console.log("Register Success:", response.data);
+      console.log("Register Success:", response);
 
       setMessage(response.data.message);
 
