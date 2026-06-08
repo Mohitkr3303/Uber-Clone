@@ -36,11 +36,11 @@ export const initializeSocket = (server) => {
     socket.on(
       "driver:accept",
       async (data) => {
-
+        console.log("driver:accept: ",data.DriverID);
         await RideDetails.findByIdAndUpdate(
           data.rideId,
           {
-            driver: data.driverId,
+            driver: data.DriverID,
             status: "accepted"
           }
         );
@@ -52,10 +52,12 @@ export const initializeSocket = (server) => {
       "driver:reject",
       async (data) => {
 
+        console.log("data.driverId: ",data);
+
         await RideDetails.findByIdAndUpdate(
           data.rideId,
           {
-            rejectedBy: [data.driverId],
+            rejectedBy: [data.DriverID],
           }
         );
       }
@@ -80,7 +82,7 @@ export const initializeSocket = (server) => {
       "driver:location",
       async (data) => {
 
-        const { rideId, lat, lng } =
+        const { rideId, lat, lng, driverId } =
           data;
 
         // find ride user
@@ -90,10 +92,12 @@ export const initializeSocket = (server) => {
             rideId
           ).populate("user");
 
-          console.log(ride)
+
 
         if (!ride?.user?.socketId)
           return;
+
+        const driverDetails = await Driver.findById(ride?.driver)
 
         io.to(
           ride.user.socketId
@@ -102,6 +106,7 @@ export const initializeSocket = (server) => {
           {
             lat,
             lng,
+            driverDetails
           }
         );
       }

@@ -8,6 +8,7 @@ const Register = () => {
     phoneNumber: "",
     aadharNumber: "",
     password: "",
+    vehicleNumber: "",
     selfie: null,
     aadharFrontImage: null,
     aadharBackImage: null,
@@ -21,7 +22,7 @@ const Register = () => {
 
   const handleChange = (e) => {
     const { name, value, files } = e.target;
-
+ 
     setFormData((prev) => ({
       ...prev,
       [name]: files ? files[0] : value,
@@ -111,6 +112,14 @@ const Register = () => {
           type="text"
           name="aadharNumber"
           placeholder="Aadhar Number"
+          onChange={handleChange}
+          className={inputClass}
+          required
+        />
+        <input
+          type="text"
+          name="vehicleNumber"
+          placeholder="Vehicle Number"
           onChange={handleChange}
           className={inputClass}
           required

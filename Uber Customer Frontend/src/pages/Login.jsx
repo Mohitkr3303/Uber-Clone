@@ -41,11 +41,11 @@ const Login = () => {
       console.log(response.data);
       if(response.data.statusCode === 200 && response.data.success === true){
         // save in localStorage
-        localStorage.setItem(
+        sessionStorage.setItem(
           "customer",
           JSON.stringify(response.data.data.user))
 
-          const Customer = localStorage.getItem("customer");
+          const Customer = sessionStorage.getItem("customer");
 
           console.log("Customer: ",Customer)
           dispatch(setCustomer(Customer));

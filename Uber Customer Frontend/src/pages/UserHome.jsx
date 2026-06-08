@@ -7,7 +7,7 @@ import { MdLocationOn, MdMyLocation } from "react-icons/md";
 import { GiSteeringWheel } from "react-icons/gi";
 
 function UserHome() {
-  const CustomerID = JSON.parse(localStorage.getItem("customer"))?._id;
+  const CustomerID = JSON.parse(sessionStorage.getItem("customer"))?._id;
   const [pickup, setPickup] = useState(null);
   const [destination, setDestination] = useState(null);
   const [driverLocation, setDriverLocation] = useState(null);
@@ -19,6 +19,7 @@ function UserHome() {
   const [showDestinationMap, setShowDestinationMap] = useState(false);
   const [pickupAddress, setPickupAddress] = useState("");
   const [destinationAddress, setDestinationAddress] = useState("");
+  const [driverInfo,setDriverInfo] = useState(null)
   const mapRef = useRef(null);
 
   // Get address from coordinates using reverse geocoding
@@ -445,9 +446,9 @@ function UserHome() {
               <div className="bg-white rounded-2xl shadow-lg p-6">
                 <h3 className="font-semibold text-gray-800 mb-4">Ride Details</h3>
                 <div className="space-y-2 text-sm">
-                  <p><strong>Driver:</strong> {rideDetails.driver?.name || "Assigning..."}</p>
-                  <p><strong>Vehicle:</strong> {rideDetails.driver?.vehicle || "Loading..."}</p>
-                  <p><strong>Plate Number:</strong> {rideDetails.driver?.plateNumber || "Loading..."}</p>
+                  <p><strong>Driver:</strong> {driverLocation.driverDetails?.fullName || "Assigning..."}</p>
+                  <p><strong>Vehicle:</strong> {driverLocation.driverDetails?.fullName || "Loading..."}</p>
+                  <p><strong>Plate Number:</strong> {driverLocation.driverDetails?.fullName || "Loading..."}</p>
                 </div>
               </div>
             )}

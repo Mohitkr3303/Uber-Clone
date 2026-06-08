@@ -39,11 +39,11 @@ const Login = () => {
       console.log(response.data);
       if(response.data.statusCode === 200 && response.data.success === true){
               // save in localStorage
-              localStorage.setItem(
+              sessionStorage.setItem(
                 "driver",
                 JSON.stringify(response.data.data))
       
-                const Driver = localStorage.getItem("driver");
+                const Driver = sessionStorage.getItem("driver");
       
                 console.log("Driver: ",Driver) 
                 dispatch(setDriver(Driver));

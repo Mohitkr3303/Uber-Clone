@@ -56,6 +56,11 @@ const driverSchema = new Schema(
       type: String,
       required: true,
     },
+    
+    vehicleNumber: {
+      type: String,
+      required: true,
+    },
 
     vehicleInsurance: {
       type: String,

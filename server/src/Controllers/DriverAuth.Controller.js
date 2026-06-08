@@ -36,7 +36,7 @@ const generate_Access_And_Refresh_Token_Driver = async(userId)=>{
 }
 
 export const registerDriver = AsyncHandler(async (req, res) => {
-  const { fullName, phoneNumber, aadharNumber, password,email } = req.body;
+  const { fullName, phoneNumber, aadharNumber, password,email,vehicleNumber } = req.body;
 
   const {
     selfie,
@@ -48,7 +48,7 @@ export const registerDriver = AsyncHandler(async (req, res) => {
   } = req?.files;
 
   if (
-    [fullName, phoneNumber, aadharNumber, password,email].some(
+    [fullName, phoneNumber, aadharNumber, password,email,vehicleNumber].some(
       (field) => field?.trim() == "",
     )
   )
@@ -106,6 +106,7 @@ export const registerDriver = AsyncHandler(async (req, res) => {
     password,
     phoneNumber,
     email,
+    vehicleNumber,
     aadharNumber: "XXXX XXXX " + aadharNumber.slice(-4),
     selfie: uploadSelfie?.secure_url,
     aadharFrontImage: uploadAadharFrontImage?.secure_url,

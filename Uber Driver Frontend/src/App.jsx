@@ -7,7 +7,7 @@ import Login from './pages/Login'
 
 function App() {
 
-  const DriverID = JSON.parse(localStorage.getItem("driver"))?._id;
+  const DriverID = JSON.parse(sessionStorage.getItem("driver"))?._id;
   return (
     <>
     {DriverID ? (

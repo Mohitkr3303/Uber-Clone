@@ -3,7 +3,7 @@ import { socket } from "../socket/socket";
 import RideRequestCard from "../components/RideRequestCard";
 
 function DriverHome() {
-  const DriverID = JSON.parse(localStorage.getItem("driver"))._id;
+  const DriverID = JSON.parse(sessionStorage.getItem("driver"))._id;
 
   const [rideData, setRideData] = useState(null);
   const [liveLocation, setLiveLocation] = useState(null);
@@ -30,6 +30,9 @@ function DriverHome() {
   }, [DriverID]);
 
   function handleAccept(rideId) {
+
+    console.log("Accepted");
+    console.log("rideId & Driver: ",rideId,DriverID);
     socket.emit("driver:accept", {
       rideId,
       DriverID,
@@ -40,6 +43,8 @@ function DriverHome() {
   }
 
   function handleReject(rideId) {
+
+    console.log("rideId & Driver: ",rideId,DriverID);
     socket.emit("driver:reject", {
       rideId,
       DriverID,
