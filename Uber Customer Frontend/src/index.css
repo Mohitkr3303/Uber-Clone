@@ -1,2 +1,9 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
+.leaflet-routing-container {
+  display: none !important;
+}
+
+.leaflet-marker-icon {
+  z-index: 99999 !important;
+}

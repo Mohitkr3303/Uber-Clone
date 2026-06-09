@@ -62,6 +62,47 @@ function NavBar() {
                 Home
               </Link>
 
+              <Link
+                  to="/profile-settings"
+                className={`px-4 py-2 rounded-lg transition-all duration-300 font-medium ${
+                  isActive("/profile-settings")
+                    ? "bg-blue-600 text-white shadow-md"
+                    : "text-gray-300 hover:text-white hover:bg-slate-800"
+                }`}
+                >
+                  Profile Settings
+                </Link>
+              <Link
+                  to="/savedLocations"
+                className={`px-4 py-2 rounded-lg transition-all duration-300 font-medium ${
+                  isActive("/savedLocations")
+                    ? "bg-blue-600 text-white shadow-md"
+                    : "text-gray-300 hover:text-white hover:bg-slate-800"
+                }`}
+                >
+                 Saved Location
+                </Link>
+              <Link
+                  to="/paymentMethods"
+                className={`px-4 py-2 rounded-lg transition-all duration-300 font-medium ${
+                  isActive("/paymentMethods")
+                    ? "bg-blue-600 text-white shadow-md"
+                    : "text-gray-300 hover:text-white hover:bg-slate-800"
+                }`}
+                >
+                 Payment Methods
+                </Link>
+              <Link
+                  to="/rideManagement"
+                className={`px-4 py-2 rounded-lg transition-all duration-300 font-medium ${
+                  isActive("/rideManagement")
+                    ? "bg-blue-600 text-white shadow-md"
+                    : "text-gray-300 hover:text-white hover:bg-slate-800"
+                }`}
+                >
+                 Ride Management
+                </Link>
+
               {!isLoggedIn ? (
                 <>
                   <Link
@@ -167,20 +208,10 @@ function NavBar() {
                 >
                   Get Started
                 </Link>
+                
               </>
             ) : (
               <>
-                <Link
-                  to="/profile-settings"
-                  onClick={() => setIsMenuOpen(false)}
-                  className={`block px-4 py-3 rounded-lg transition-all duration-300 font-medium ${
-                    isActive("/profile-settings")
-                      ? "bg-blue-600 text-white"
-                      : "text-gray-300 hover:text-white hover:bg-slate-700"
-                  }`}
-                >
-                  Profile Settings
-                </Link>
 
                 <button
                   onClick={() => {

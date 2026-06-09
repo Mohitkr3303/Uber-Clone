@@ -86,7 +86,3 @@ export const getVerificationStatus = AsyncHandler(async (req, res) => {
   .status(200)
   .json(new ApiResponse(200,{},"Document Get Verified"))
 });
-
-export const verifyDriver = AsyncHandler(async(req,res)=>{
-  
-})

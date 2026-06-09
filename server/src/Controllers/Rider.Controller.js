@@ -84,6 +84,12 @@ export const requestRide = AsyncHandler(async (req, res) => {
 
   const distanceFare = km * 12;
 
+  const generateOTP = () => {
+    return Math.floor(1000 + Math.random() * 9000).toString();
+  };
+
+  const rideOTP = generateOTP();
+
   const RideDetailsData = await RideDetails.create({
     user: getUser,
     route: savedRoute._id,
@@ -93,6 +99,7 @@ export const requestRide = AsyncHandler(async (req, res) => {
       timeFare: 0,
       totalFare: 50 + distanceFare,
     },
+    rideOTP,
     status: "searching",
   });
 
@@ -152,44 +159,58 @@ export const requestRide = AsyncHandler(async (req, res) => {
 export const cancelRide = AsyncHandler(async (req, res) => {
   const getUser = req.user?._id;
 
-  if (!getUser) throw new ApiError(400, "User is Unauthorized");
+  if (!getUser) {
+    throw new ApiError(401, "User is Unauthorized");
+  }
 
-  const { locationId } = req?.params;
+  const { locationId } = req.params;
 
-  if (!locationId) throw new ApiError(400, "Unable to find Location Id");
+  if (!locationId) {
+    throw new ApiError(400, "Unable to find Location Id");
+  }
 
-  const findUser = await RideDetails.findOne({
+  // Find ride
+  const findRide = await RideDetails.findOne({
     user: getUser,
     _id: locationId,
   });
 
-  if (!findUser) throw new ApiError(400, "Ride not found");
+  if (!findRide) {
+    throw new ApiError(404, "Ride not found");
+  }
 
-  if (findUser.status === "cancelled")
+  // Check status
+  if (findRide.status === "cancelled") {
     throw new ApiError(400, "Ride already cancelled");
+  }
 
-  if (findUser.status === "completed")
+  if (findRide.status === "completed") {
     throw new ApiError(400, "Completed ride cannot be cancelled");
+  }
 
-  findUser.status = "cancelled";
+  // Cancel ride
+  findRide.status = "cancelled";
 
-  await findUser.save();
+  const updatedRide = await findRide.save({
+    validateBeforeSave: false,
+  });
 
+  // Socket emit
   const io = getIO();
 
-  if (findUser.driver) {
-    const driver = await Driver.findById(findUser.driver);
+  if (updatedRide.driver) {
+    const driver = await Driver.findById(updatedRide.driver);
 
-    if (!driver) throw new ApiError(400, "Driver not Found");
-
-    io.to(driver.socketId).emit("rideCancelled", {
-      rideId: findUser._id,
-    });
+    if (driver?.socketId) {
+      io.to(driver.socketId).emit("rideCancelled", {
+        rideId: updatedRide._id,
+      });
+    }
   }
 
   return res
     .status(200)
-    .json(new ApiResponse(200, findUser, "Rider Cancel Successfully"));
+    .json(new ApiResponse(200, updatedRide, "Ride Cancelled Successfully"));
 });
 
 export const getActiveRide = AsyncHandler(async (req, res) => {
@@ -246,6 +267,8 @@ export const getRideDetails = AsyncHandler(async (req, res) => {
   });
 
   if (!findDetails) throw new ApiError(400, "Can't find User in Database");
+
+  console.log("Testing: ", findDetails);
 
   return res
     .status(200)

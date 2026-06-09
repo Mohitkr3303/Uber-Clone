@@ -19,6 +19,8 @@ export const updatePaymentMethod = AsyncHandler(async (req, res) => {
 
   const { locationId } = req?.params;
 
+  if (!locationId) throw new ApiError(400, "Can't Find Location ID");
+
   if (!methodType) throw new ApiError(400, "Select Any Payment Method");
 
   if (methodType === "cash") {
@@ -38,7 +40,7 @@ export const updatePaymentMethod = AsyncHandler(async (req, res) => {
       last4Digit,
       card_provider,
       locationId,
-    ].some((field) => field?.trim() === "")
+    ].some((field) => field === "")
   )
     throw new ApiError(400, "Please Enter Card Details");
 
@@ -83,6 +85,74 @@ export const updatePaymentMethod = AsyncHandler(async (req, res) => {
     );
 });
 
+export const createPaymentMethod = AsyncHandler(async (req, res) => {
+  const userId = req.user?._id;
+
+  if (!userId) {
+    throw new ApiError(401, "Unauthorized");
+  }
+
+  const {
+    methodType,
+    expiryYear,
+    expiryMonth,
+    last4Digit,
+    card_provider,
+    upiId,
+  } = req.body;
+
+  if (!methodType) {
+    throw new ApiError(400, "Select payment method");
+  }
+
+  let paymentData = {
+    user: userId,
+    type: methodType,
+  };
+
+  switch (methodType) {
+    case "cash":
+      paymentData.provider = "cash";
+      break;
+
+    case "wallet":
+      paymentData.provider = "wallet";
+      break;
+
+    case "upi":
+      if (!upiId) {
+        throw new ApiError(400, "UPI ID required");
+      }
+
+      paymentData.upiId = upiId;
+      break;
+
+    case "card":
+      if (!expiryYear || !expiryMonth || !last4Digit || !card_provider) {
+        throw new ApiError(400, "Enter card details");
+      }
+
+      paymentData = {
+        ...paymentData,
+        provider: card_provider,
+        expiryYear,
+        expiryMonth,
+        last4Digit,
+      };
+
+      break;
+
+    default:
+      throw new ApiError(400, "Invalid payment method");
+  }
+
+  const payment = await Payment.create(paymentData);
+
+  return res
+    .status(201)
+    .json(new ApiResponse(201, payment, "Payment Method Added Successfully"));
+});
+
 export const getPaymentMethods = AsyncHandler(async (req, res) => {
   const getUser = req.user?._id;
 
@@ -105,6 +175,10 @@ export const removePaymentMethod = AsyncHandler(async (req, res) => {
   const getUser = req.user?._id;
 
   if (!getUser) throw new ApiError(400, "User is Unauthorized");
+
+  const { locationId } = req?.params;
+
+  if (!locationId) throw new ApiError(400, "Can't Find Location ID");
 
   const findPaymentMethod = await Payment.findOneAndDelete({
     _id: locationId,
@@ -215,48 +289,42 @@ export const payForRide = AsyncHandler(async (req, res) => {
 
   if (!locationId) throw new ApiError(400, "Unable to find Location Id");
 
-  const ride = await RideDetails.findOne(
-    {
-      _id: locationId,
-      user: getUser,
-    }
-  );
-  if (!ride)
-    throw new ApiError(404, "Ride not found");
+  const ride = await RideDetails.findOne({
+    _id: locationId,
+    user: getUser,
+  });
+  if (!ride) throw new ApiError(404, "Ride not found");
 
   if (ride.status !== "completed")
     throw new ApiError(400, "Ride not finished yet");
 
-  if (!ride.fare)
-    throw new ApiError(400, "Fare not generated yet");
+  if (!ride.fare) throw new ApiError(400, "Fare not generated yet");
 
   if (ride.paymentStatus === "Success")
     throw new ApiError(400, "Ride already paid");
 
-ride.paymentStatus = "Success";
-ride.status = "completed";
+  ride.paymentStatus = "Success";
+  ride.status = "completed";
 
-const rideCompleted = await ride.save({validateBeforeSave: false});
+  const rideCompleted = await ride.save({ validateBeforeSave: false });
 
   return res
     .status(200)
     .json(new ApiResponse(200, rideCompleted, "Ride Complete Successfully"));
 });
 
-export const getTransactionHistory = AsyncHandler(async(req,res)=>{
+export const getTransactionHistory = AsyncHandler(async (req, res) => {
   const getUser = req.user?._id;
 
-  if (!getUser) throw new ApiError(400, "User is Unauthorized"); 
+  if (!getUser) throw new ApiError(400, "User is Unauthorized");
 
-  const ride = await RideDetails.find(
-    {
-      user: getUser
-    }
-  );
-  
+  const ride = await RideDetails.find({
+    user: getUser,
+  });
+
   if (!ride) throw new ApiResponse(200, "No Transaction History Found");
 
   return res
-  .status(200)
-  .json(new ApiResponse(200,ride,"Transaction History Found"))
-})
+    .status(200)
+    .json(new ApiResponse(200, ride, "Transaction History Found"));
+});

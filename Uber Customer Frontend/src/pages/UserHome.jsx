@@ -5,6 +5,7 @@ import MapComponent from "../components/MapComponent.jsx";
 import { FaMapPin, FaFlagCheckered, FaMotorcycle, FaUser, FaClock, FaWallet } from "react-icons/fa";
 import { MdLocationOn, MdMyLocation } from "react-icons/md";
 import { GiSteeringWheel } from "react-icons/gi";
+import { cancelRideAPI } from "../service/rideApi.js";
 
 function UserHome() {
   const CustomerID = JSON.parse(sessionStorage.getItem("customer"))?._id;
@@ -148,13 +149,19 @@ function UserHome() {
 
   // Cancel Ride
   const cancelRide = async () => {
-    if (window.confirm("Are you sure you want to cancel this ride?")) {
+    try {
+      const response = await cancelRideAPI(rideDetails?.RideDetailsData?._id)
+    
+    if (response.data) {
       setRideStatus("Ride Cancelled");
       setDriverLocation(null);
       setRideDetails(null);
       setTimeout(() => {
         setRideStatus("Idle");
       }, 2000);
+    }
+    } catch (error) {
+      console.log("Error on Cancel Ride: ",error);
     }
   };
 
@@ -173,6 +180,12 @@ function UserHome() {
     socket.on("ride:started", () => {
       setRideStatus("Ride Started");
       alert("Your ride has started! Enjoy your journey.");
+    });
+
+    socket.on("rideCancelled", (data) => {
+      console.log("Cancel Ride Data: ",data);
+      setRideStatus("Ride Cancelled");
+      alert("Your ride has Cancel! Enjoy your Freedom.");
     });
 
     socket.on("ride:completed", () => {
@@ -442,13 +455,18 @@ function UserHome() {
             )}
 
             {/* Ride Details */}
-            {rideDetails && (
+            {driverLocation && (
               <div className="bg-white rounded-2xl shadow-lg p-6">
                 <h3 className="font-semibold text-gray-800 mb-4">Ride Details</h3>
-                <div className="space-y-2 text-sm">
+                <div className="flex justify-between items-center">
+                  <div className="space-y-2 text-sm">
                   <p><strong>Driver:</strong> {driverLocation.driverDetails?.fullName || "Assigning..."}</p>
-                  <p><strong>Vehicle:</strong> {driverLocation.driverDetails?.fullName || "Loading..."}</p>
-                  <p><strong>Plate Number:</strong> {driverLocation.driverDetails?.fullName || "Loading..."}</p>
+                  <p><strong>Ride OTP:</strong> {driverLocation.ride?.rideOTP || "Loading..."}</p>
+                  <p><strong>Plate Number:</strong> {driverLocation.driverDetails?.vehicleNumber || "Loading..."}</p>
+                </div>
+                <div>
+                  <img className="w-30 h-30 object-fill rounded-full border" src={driverLocation.driverDetails?.selfie || null} alt="" />
+                </div>
                 </div>
               </div>
             )}

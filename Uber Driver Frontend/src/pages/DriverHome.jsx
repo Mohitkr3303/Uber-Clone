@@ -32,14 +32,14 @@ function DriverHome() {
   function handleAccept(rideId) {
 
     console.log("Accepted");
-    console.log("rideId & Driver: ",rideId,DriverID);
+    //console.log("rideId & Driver: ",rideId,DriverID);
     socket.emit("driver:accept", {
       rideId,
       DriverID,
     });
 
     setRideData(null);
-    DriverLiveTracking(rideId);
+    DriverLiveTracking(rideId,DriverID);
   }
 
   function handleReject(rideId) {
@@ -53,13 +53,14 @@ function DriverHome() {
     setRideData(null);
   }
 
-  function DriverLiveTracking(rideId) {
+  function DriverLiveTracking(rideId,DriverID) {
     if (!liveLocation) return;
 
     socket.emit("driver:location", {
       lng: liveLocation.longitude,
       lat: liveLocation.latitude,
       rideId,
+      DriverID
     });
   }
 

@@ -9,8 +9,6 @@ import { RideDetails } from "../Models/rideDetails.model.js";
 import { Payment } from "../Models/payment.model.js";
 import { RideRating } from "../Models/rideRating_Feedback.model.js";
 
-
-
 export const changesCurrentPassword = AsyncHandler(async (req, res) => {
   const { oldPassword, newPassword, confPassword } = req.body;
 

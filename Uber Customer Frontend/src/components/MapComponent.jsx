@@ -4,114 +4,248 @@ import {
   Marker,
   Popup,
   useMapEvents,
-  Polyline,
+  useMap,
 } from "react-leaflet";
 import L from "leaflet";
-import { renderToString } from "react-dom/server";
-import { FaMotorcycle, FaMapMarkerAlt } from "react-icons/fa";
-import { MdLocationPin, MdMyLocation } from "react-icons/md";
 import { useEffect, useState } from "react";
 import "leaflet/dist/leaflet.css";
+import "leaflet-routing-machine";
 
-function createIcon(icon, size = 40, className = "custom-marker") {
+// ---------------- ICONS ----------------
+
+function createIcon(
+  emoji,
+  size = 40
+) {
   return L.divIcon({
-    html: renderToString(icon),
-    className: className,
+    html: `
+      <div style="
+        font-size:${size}px;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+      ">
+        ${emoji}
+      </div>
+    `,
+    className: "",
     iconSize: [size, size],
-    iconAnchor: [size / 2, size],
-    popupAnchor: [0, -size / 2],
+    iconAnchor: [
+      size / 2,
+      size,
+    ],
+    popupAnchor: [0, -size],
   });
 }
 
-const pickupIcon = createIcon(
-  <div className="relative">
-    <MdLocationPin size={45} color="#10b981" />
-    <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
-  </div>
-);
+const pickupIcon =
+  createIcon("📍", 40);
 
-const destinationIcon = createIcon(
-  <div className="relative">
-    <MdLocationPin size={45} color="#ef4444" />
-    <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></div>
-  </div>
-);
+const destinationIcon =
+  createIcon("🏁", 40);
 
-const driverIcon = createIcon(
-  <div className="animate-bounce">
-    <FaMotorcycle size={35} color="#3b82f6" />
-  </div>
-);
+const driverIcon =
+  createIcon("🏍️", 35);
 
-function LocationMarker({ position, setPosition, onLocationFound }) {
-  const [loading, setLoading] = useState(false);
+// ---------------- LOCATION MARKER ----------------
 
+function LocationMarker({
+  position,
+  setPosition,
+  onLocationFound,
+}) {
   useMapEvents({
     click(e) {
-      const { lat, lng } = e.latlng;
-      setPosition([lat, lng]);
-      if (onLocationFound) onLocationFound([lat, lng]);
+      const {
+        lat,
+        lng,
+      } = e.latlng;
+
+      const newPos = [
+        lat,
+        lng,
+      ];
+
+      setPosition(newPos);
+
+      if (
+        onLocationFound
+      ) {
+        onLocationFound(
+          newPos
+        );
+      }
     },
   });
 
-  const getCurrentLocation = (map) => {
-    setLoading(true);
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const { latitude, longitude } = position.coords;
-          const newPos = [latitude, longitude];
-          setPosition(newPos);
-          map.flyTo(newPos, 15);
-          if (onLocationFound) onLocationFound(newPos);
-          setLoading(false);
-        },
-        (error) => {
-          console.error("Error getting location:", error);
-          alert("Could not get your current location. Please click on the map to select location.");
-          setLoading(false);
-        }
-      );
-    }
-  };
-
-  return (
-    <>
-      {position && (
-        <Marker position={position} icon={pickupIcon}>
-          <Popup>
-            <div className="text-center">
-              <p className="font-semibold">Selected Location</p>
-              <p className="text-xs text-gray-500">
-                Lat: {position[0].toFixed(4)}, Lng: {position[1].toFixed(4)}
-              </p>
-            </div>
-          </Popup>
-        </Marker>
-      )}
-    </>
-  );
+  return position ? (
+    <Marker
+      position={position}
+      icon={pickupIcon}
+      zIndexOffset={3000}
+    >
+      <Popup>
+        Selected Location
+      </Popup>
+    </Marker>
+  ) : null;
 }
 
-function MapControls({ map }) {
-  const handleFitBounds = () => {
-    if (map) map.flyTo(map.getCenter(), 13);
-  };
+// ---------------- ROUTE MACHINE ----------------
+
+function RouteMachine({
+  pickup,
+  destination,
+  driverLocation,
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!map) return;
+
+    // remove old route
+    if (
+      map._routingControl
+    ) {
+      map.removeControl(
+        map._routingControl
+      );
+    }
+
+    let waypoints = [];
+    let routeColor =
+      "green";
+
+    // DRIVER -> PICKUP
+    if (
+      driverLocation &&
+      pickup
+    ) {
+      waypoints = [
+        L.latLng(
+          driverLocation.lat,
+          driverLocation.lng
+        ),
+        L.latLng(
+          pickup[0],
+          pickup[1]
+        ),
+      ];
+
+      routeColor =
+        "blue";
+    }
+
+    // PICKUP -> DESTINATION
+    else if (
+      pickup &&
+      destination
+    ) {
+      waypoints = [
+        L.latLng(
+          pickup[0],
+          pickup[1]
+        ),
+        L.latLng(
+          destination[0],
+          destination[1]
+        ),
+      ];
+
+      routeColor =
+        "green";
+    }
+
+    if (
+      waypoints.length < 2
+    )
+      return;
+
+    const routingControl =
+      L.Routing.control({
+        waypoints,
+
+        routeWhileDragging:
+          false,
+
+        addWaypoints:
+          false,
+
+        draggableWaypoints:
+          false,
+
+        fitSelectedRoutes:
+          true,
+
+        show: false,
+
+        createMarker:
+          () => null,
+
+        lineOptions: {
+          styles: [
+            {
+              color:
+                routeColor,
+              weight: 6,
+              opacity: 0.8,
+            },
+          ],
+        },
+      }).addTo(map);
+
+    map._routingControl =
+      routingControl;
+
+    return () => {
+      if (
+        routingControl
+      ) {
+        map.removeControl(
+          routingControl
+        );
+      }
+    };
+  }, [
+    map,
+    pickup,
+    destination,
+    driverLocation,
+  ]);
+
+  return null;
+}
+
+// ---------------- MAP CONTROLS ----------------
+
+function MapControls({
+  map,
+}) {
+  const handleReset =
+    () => {
+      if (map) {
+        map.flyTo(
+          map.getCenter(),
+          13
+        );
+      }
+    };
 
   return (
-    <div className="absolute bottom-4 right-4 z-[1000] flex gap-2">
+    <div className="absolute bottom-4 right-4 z-[9999]">
       <button
-        onClick={handleFitBounds}
-        className="bg-white p-2 rounded-lg shadow-lg hover:bg-gray-100 transition-all duration-200"
-        title="Reset View"
+        onClick={
+          handleReset
+        }
+        className="bg-white p-3 rounded-xl shadow-lg"
       >
-        <svg className="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-        </svg>
+        Reset
       </button>
     </div>
   );
 }
+
+// ---------------- MAIN COMPONENT ----------------
 
 function MapComponent({
   position,
@@ -120,93 +254,179 @@ function MapComponent({
   destination,
   driverLocation,
   showRoute = false,
-  height = "300px",
+  height = "400px",
   onLocationFound,
 }) {
-  const center = position || pickup || [28.6139, 77.2090];
-  const [map, setMap] = useState(null);
+  const center =
+    position ||
+    pickup || [
+      28.6139,
+      77.2090,
+    ];
 
-  // Calculate route between pickup and destination
-  const routeCoordinates = pickup && destination ? [pickup, destination] : [];
+  const [map, setMap] =
+    useState(null);
 
+  // fit bounds
   useEffect(() => {
-    if (map && (pickup || destination)) {
-      const bounds = [];
-      if (pickup) bounds.push(pickup);
-      if (destination) bounds.push(destination);
-      if (driverLocation) bounds.push([driverLocation.lat, driverLocation.lng]);
-      if (bounds.length > 1) {
-        map.fitBounds(bounds);
-      }
+    if (!map) return;
+
+    const bounds = [];
+
+    if (pickup)
+      bounds.push(
+        pickup
+      );
+
+    if (destination)
+      bounds.push(
+        destination
+      );
+
+    if (
+      driverLocation
+    ) {
+      bounds.push([
+        driverLocation.lat,
+        driverLocation.lng,
+      ]);
     }
-  }, [map, pickup, destination, driverLocation]);
+
+    if (
+      bounds.length > 1
+    ) {
+      map.fitBounds(
+        bounds,
+        {
+          padding: [
+            50, 50,
+          ],
+        }
+      );
+    }
+  }, [
+    map,
+    pickup,
+    destination,
+    driverLocation,
+  ]);
 
   return (
-    <div className="relative rounded-xl overflow-hidden shadow-lg" style={{ height }}>
+    <div
+      className="relative rounded-xl overflow-hidden shadow-lg"
+      style={{
+        height,
+      }}
+    >
       <MapContainer
         center={center}
         zoom={13}
         className="h-full w-full"
-        whenCreated={setMap}
+        whenCreated={
+          setMap
+        }
       >
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          attribution="&copy; OpenStreetMap"
         />
 
+        {/* Click marker */}
         {setPosition && (
           <LocationMarker
-            position={position}
-            setPosition={setPosition}
-            onLocationFound={onLocationFound}
+            position={
+              position
+            }
+            setPosition={
+              setPosition
+            }
+            onLocationFound={
+              onLocationFound
+            }
           />
         )}
 
+        {/* Route */}
+        {showRoute && (
+          <RouteMachine
+            pickup={
+              pickup
+            }
+            destination={
+              destination
+            }
+            driverLocation={
+              driverLocation
+            }
+          />
+        )}
+
+        {/* Pickup */}
         {pickup && (
-          <Marker position={pickup} icon={pickupIcon}>
+          <Marker
+            position={
+              pickup
+            }
+            icon={
+              pickupIcon
+            }
+            zIndexOffset={
+              5000
+            }
+          >
             <Popup>
-              <div className="text-center">
-                <p className="font-semibold text-green-600">Pickup Location</p>
-                <p className="text-xs text-gray-500">Starting point</p>
-              </div>
+              Pickup
+              Location
             </Popup>
           </Marker>
         )}
 
+        {/* Destination */}
         {destination && (
-          <Marker position={destination} icon={destinationIcon}>
+          <Marker
+            position={
+              destination
+            }
+            icon={
+              destinationIcon
+            }
+            zIndexOffset={
+              5000
+            }
+          >
             <Popup>
-              <div className="text-center">
-                <p className="font-semibold text-red-600">Destination</p>
-                <p className="text-xs text-gray-500">End point</p>
-              </div>
+              Destination
             </Popup>
           </Marker>
         )}
 
+        {/* Driver */}
         {driverLocation && (
-          <Marker position={[driverLocation.lat, driverLocation.lng]} icon={driverIcon}>
+          <Marker
+            position={[
+              driverLocation.lat,
+              driverLocation.lng,
+            ]}
+            icon={
+              driverIcon
+            }
+            zIndexOffset={
+              6000
+            }
+          >
             <Popup>
-              <div className="text-center">
-                <p className="font-semibold text-blue-600">Driver Location</p>
-                <p className="text-xs text-gray-500">Driver is on the way</p>
-              </div>
+              Driver
+              Location
             </Popup>
           </Marker>
-        )}
-
-        {showRoute && routeCoordinates.length === 2 && (
-          <Polyline
-            positions={routeCoordinates}
-            color="#3b82f6"
-            weight={3}
-            opacity={0.7}
-            dashArray="5, 10"
-          />
         )}
       </MapContainer>
-      
-      {map && <MapControls map={map} />}
+
+      {map && (
+        <MapControls
+          map={map}
+        />
+      )}
     </div>
   );
 }
