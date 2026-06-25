@@ -124,12 +124,15 @@ export const loginUser = AsyncHandler(async (req, res) => {
     secure: false, // localhost
   };
 
+  console.log("accessToken", accessToken);
+  console.log("refreshToken", refreshToken);
+
   return res
     .status(200)
     .cookie("accessToken", accessToken, options)
     .cookie("refreshToken", refreshToken, options)
     .json(
-      new ApiResponse(
+      new ApiResponse( 
         200,
         {
           user: getLoggedInUser,
@@ -158,7 +161,7 @@ export const logOutUser = AsyncHandler(async (req, res) => {
 
   const options = {
     httpOnly: true,
-    secure: true,
+    secure: false,
   };
 
   return res
@@ -170,7 +173,7 @@ export const logOutUser = AsyncHandler(async (req, res) => {
 
 export const refreshAccessToken = AsyncHandler(async (req, res) => {
   const incomingRefreshToken =
-    req.cookie?.refreshToken || req.body.refreshToken;
+    req.cookies.refreshToken || req.body.refreshToken;
 
   if (!incomingRefreshToken) throw new ApiError(400, "Unauthorized Request");
 
@@ -186,25 +189,25 @@ export const refreshAccessToken = AsyncHandler(async (req, res) => {
   if (incomingRefreshToken !== findUser?.refreshToken)
     throw new ApiError(402, "Refresh Token is Not Matched");
 
-  const { accessToken, new_refreshToken } = await generate_Access_Refresh_Token(
+  const { accessToken, refreshToken } = await generate_Access_Refresh_Token(
     findUser._id,
   );
 
   const options = {
     httpOnly: true,
-    secure: true,
+    secure: false, // localhost
   };
 
   return res
     .status(200)
     .cookie("accessToken", accessToken, options)
-    .cookie("refreshToken", new_refreshToken, options)
+    .cookie("refreshToken", refreshToken, options)
     .json(
       new ApiResponse(
         200,
         {
           accessToken,
-          new_refreshToken,
+          refreshToken,
         },
         "Refresh And Access Token Updated",
       ),

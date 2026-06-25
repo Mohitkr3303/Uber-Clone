@@ -1,17 +1,202 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { socket } from "../socket/socket";
 import RideRequestCard from "../components/RideRequestCard";
+import {
+  MapPinIcon,
+  WifiIcon,
+  CarIcon,
+  MessageSquareIcon,
+  SendIcon,
+  XIcon,
+  CheckCircleIcon,
+  NavigationIcon,
+  UsersIcon,
+  ClockIcon,
+  StarIcon,
+  WalletIcon,
+  HistoryIcon,
+  PlayIcon,
+  StopCircleIcon,
+  AlertCircleIcon,
+  ActivityIcon,
+  SatelliteIcon,
+  DollarSignIcon,
+  TrendingUpIcon,
+  AwardIcon,
+  CalendarIcon,
+  RefreshCwIcon,
+} from "lucide-react";
+import axios from "axios";
 
 function DriverHome() {
   const DriverID = JSON.parse(sessionStorage.getItem("driver"))._id;
-
+  const [Msg, setMsg] = useState("");
   const [rideData, setRideData] = useState(null);
   const [liveLocation, setLiveLocation] = useState(null);
+  const [isOnline, setIsOnline] = useState(true);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [currentRide, setCurrentRide] = useState(null);
+  const [rideStatus, setRideStatus] = useState("idle");
+  const [earnings, setEarnings] = useState(null);
+  const [rideHistory, setRideHistory] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [showRatingModal, setShowRatingModal] = useState(false);
+  const [ratingData, setRatingData] = useState({ rating: 0, feedback: "" });
+  const [trackingActive, setTrackingActive] = useState(false);
+  const [ridePath, setRidePath] = useState([]);
+  const [distanceTraveled, setDistanceTraveled] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [speed, setSpeed] = useState(0);
+  const [accuracy, setAccuracy] = useState(null);
+  const [availableRides, setAvailableRides] = useState([]);
+  const [fetchingRides, setFetchingRides] = useState(false);
+  const [ratingSubmitted, setRatingSubmitted] = useState(false);
 
+  const trackingIntervalRef = useRef(null);
+  const locationWatchRef = useRef(null);
+  const startTimeRef = useRef(null);
+  const previousLocationRef = useRef(null);
+
+  const driverData = JSON.parse(sessionStorage.getItem("driver") || "{}");
+
+  // Calculate distance between two coordinates
+  function calculateDistance(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((lat1 * Math.PI) / 180) *
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  // API Calls
+  const fetchAvailableRides = async () => {
+    try {
+      setFetchingRides(true);
+      const response = await axios.get(
+        `http://localhost:8000/api/v1/driver/availableRides`,
+        { withCredentials: true },
+      );
+      if (response.data.statusCode === 200) {
+        setAvailableRides(response.data.data);
+        // If there are available rides, show the first one
+        if (response.data.data.length > 0 && !rideData) {
+          setRideData(response.data.data[0]);
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching available rides:", error);
+    } finally {
+      setFetchingRides(false);
+    }
+  };
+
+  const fetchEarnings = async () => {
+    try {
+      const response = await axios.post(
+        "http://localhost:8000/api/v1/driver/earnings",
+        { driverId: DriverID },
+        { withCredentials: true },
+      );
+      if (response.data.statusCode === 200) {
+        setEarnings(response.data.data);
+      }
+    } catch (error) {
+      console.error("Error fetching earnings:", error);
+    }
+  };
+
+  const fetchRideHistory = async () => {
+    try {
+      const response = await axios.post(
+        "http://localhost:8000/api/v1/driver/ride-history",
+        { driverId: DriverID },
+        { withCredentials: true },
+      );
+      if (response.data.statusCode === 200) {
+        setRideHistory(response.data.data);
+      }
+    } catch (error) {
+      console.error("Error fetching ride history:", error);
+    }
+  };
+
+  const submitRatingToAPI = async (rideId, rating, feedback) => {
+    try {
+      const response = await axios.patch(
+        `http://localhost:8000/api/v1/driver/rate-user/${rideId}`,
+        { rating, feedback },
+        { withCredentials: true },
+      );
+      if (response.data.statusCode === 200) {
+        setRatingSubmitted(true);
+        alert("Rating submitted successfully!");
+        return true;
+      }
+    } catch (error) {
+      console.error("Error submitting rating:", error);
+      alert(error?.response?.data?.message || "Failed to submit rating");
+      return false;
+    }
+  };
+
+  // Socket event handlers
   useEffect(() => {
-    navigator.geolocation.getCurrentPosition((data) =>
-      setLiveLocation(data.coords)
-    );
+    // Start watching location
+    if (navigator.geolocation) {
+      locationWatchRef.current = navigator.geolocation.watchPosition(
+        (position) => {
+          const coords = {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+            accuracy: position.coords.accuracy,
+            speed: position.coords.speed,
+            timestamp: position.timestamp,
+          };
+          setLiveLocation(coords);
+          setAccuracy(position.coords.accuracy);
+          setSpeed(position.coords.speed || 0);
+
+          if (previousLocationRef.current) {
+            const dist = calculateDistance(
+              previousLocationRef.current.lat,
+              previousLocationRef.current.lng,
+              coords.lat,
+              coords.lng,
+            );
+            if (dist > 0.001) {
+              setDistanceTraveled((prev) => prev + dist);
+              setRidePath((prev) => [...prev, coords]);
+
+              if (currentRide && trackingActive) {
+                socket.emit("driver:location", {
+                  lng: coords.lng,
+                  lat: coords.lat,
+                  rideId: currentRide._id,
+                  DriverID,
+                  speed: coords.speed || 0,
+                  accuracy: position.coords.accuracy,
+                });
+              }
+            }
+          }
+          previousLocationRef.current = coords;
+        },
+        (error) => {
+          console.error("Error watching location:", error);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 5000,
+          maximumAge: 0,
+        },
+      );
+    }
 
     socket.on("connect", () => {
       console.log("Socket Connected:", socket.id);
@@ -19,127 +204,744 @@ function DriverHome() {
 
     socket.emit("driver:online", DriverID);
 
+    // Listen for new ride requests via socket
     socket.on("newRideRequest", (data) => {
       console.log("NEW RIDE RECEIVED", data);
       setRideData(data);
+      // Add to available rides if not already there
+      setAvailableRides((prev) => {
+        const exists = prev.some((ride) => ride._id === data._id);
+        if (!exists) {
+          return [data, ...prev];
+        }
+        return prev;
+      });
     });
 
+    // Listen for chat messages
+    socket.on("chat:message", (data) => {
+      console.log("Chat message received:", data);
+      setChatMessages((prev) => [...prev, data]);
+    });
+
+    // Listen for no drivers available
+    socket.on("no_drivers_available", (data) => {
+      console.log("No drivers available:", data);
+      setRideData(null);
+      alert("No drivers available for this ride. Please try again later.");
+    });
+
+    // Listen for rider's location
+    socket.on("rider:location", (data) => {
+      console.log("Rider location:", data);
+    });
+
+    // Initial fetch
+    fetchAvailableRides();
+
     return () => {
+      if (locationWatchRef.current) {
+        navigator.geolocation.clearWatch(locationWatchRef.current);
+      }
+      if (trackingIntervalRef.current) {
+        clearInterval(trackingIntervalRef.current);
+      }
       socket.off("newRideRequest");
+      socket.off("ride:accepted");
+      socket.off("ride:started");
+      socket.off("ride:completed");
+      socket.off("ride:cancelled");
+      socket.off("chat:message");
+      socket.off("no_drivers_available");
+      socket.off("rider:location");
     };
   }, [DriverID]);
 
-  function handleAccept(rideId) {
+  // Update duration timer
+  useEffect(() => {
+    if (rideStatus === "onRide" && startTimeRef.current) {
+      const timer = setInterval(() => {
+        setDuration(Math.floor((Date.now() - startTimeRef.current) / 1000));
+      }, 1000);
+      return () => clearInterval(timer);
+    }
+  }, [rideStatus]);
 
-    console.log("Accepted");
-    //console.log("rideId & Driver: ",rideId,DriverID);
-    socket.emit("driver:accept", {
-      rideId,
-      DriverID,
-    });
+  // Fetch data on mount
+  useEffect(() => {
+    if (DriverID) {
+      fetchEarnings();
+      fetchRideHistory();
+    }
+  }, [DriverID]);
 
-    setRideData(null);
-    DriverLiveTracking(rideId,DriverID);
+  // Handle accept ride
+  async function handleAccept(rideId) {
+    try {
+      const response = await axios.post(
+        "http://localhost:8000/api/v1/driver/acceptRide",
+        {
+          rideId,
+          driverId: DriverID,
+        },
+        {
+          withCredentials: true,
+        },
+      );
+    } catch (error) {
+      console.log("Ride Accept Error: ", error);
+    }
   }
 
-  function handleReject(rideId) {
+  // Handle reject ride
+  function handleReject(rideId) {}
 
-    console.log("rideId & Driver: ",rideId,DriverID);
-    socket.emit("driver:reject", {
-      rideId,
-      DriverID,
+  // Send chat message
+  function sendMsg() {
+    if (!Msg.trim() || !currentRide) return;
+    socket.emit("chat:message", {
+      rideId: currentRide._id,
+      sender: "driver",
+      message: Msg,
     });
-
-    setRideData(null);
+    setChatMessages((prev) => [
+      ...prev,
+      { sender: "driver", message: Msg, _id: Date.now() },
+    ]);
+    setMsg("");
   }
 
-  function DriverLiveTracking(rideId,DriverID) {
-    if (!liveLocation) return;
+  // Toggle online status
+  function toggleOnlineStatus() {
+    setIsOnline(!isOnline);
+    if (!isOnline) {
+      socket.emit("driver:online", DriverID);
+      fetchAvailableRides();
+      alert("You are now online and available for rides");
+    } else {
+      socket.emit("driver:offline", DriverID);
+      setRideData(null);
+      setAvailableRides([]);
+      alert("You are now offline");
+    }
+  }
 
-    socket.emit("driver:location", {
-      lng: liveLocation.longitude,
-      lat: liveLocation.latitude,
-      rideId,
-      DriverID
+  // Start ride
+  function startRide() {}
+
+  // End ride
+  function endRide() {}
+
+  // Cancel ride
+  function cancelRide() {
+    if (!currentRide) return;
+    if (!window.confirm("Are you sure you want to cancel this ride?")) return;
+    socket.emit("driver:cancelRide", {
+      rideId: currentRide._id,
+      driverId: DriverID,
     });
+  }
+
+  // Submit rating - Now uses the API controller
+  async function submitRating() {
+    if (ratingData.rating === 0) {
+      alert("Please select a rating");
+      return;
+    }
+
+    const success = await submitRatingToAPI(
+      currentRide?._id,
+      ratingData.rating,
+      ratingData.feedback,
+    );
+
+    if (success) {
+      setShowRatingModal(false);
+      setRatingData({ rating: 0, feedback: "" });
+      setRideStatus("idle");
+      setRidePath([]);
+      setDistanceTraveled(0);
+      setDuration(0);
+      setCurrentRide(null);
+      fetchAvailableRides();
+    }
+  }
+
+  // Get ride status badge
+  function getRideStatusBadge() {
+    switch (rideStatus) {
+      case "accepted":
+        return { label: "Accepted", color: "bg-blue-500" };
+      case "onRide":
+        return { label: "On Ride", color: "bg-green-500" };
+      case "completed":
+        return { label: "Completed", color: "bg-purple-500" };
+      default:
+        return { label: "Idle", color: "bg-gray-500" };
+    }
+  }
+
+  const statusBadge = getRideStatusBadge();
+
+  // Format duration
+  function formatDuration(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}m ${secs}s`;
+  }
+
+  // Format distance
+  function formatDistance(km) {
+    if (km < 1) {
+      return `${Math.round(km * 1000)}m`;
+    }
+    return `${km.toFixed(2)}km`;
   }
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      {/* Header */}
-      <div className="bg-black text-white shadow-lg">
-        <div className="max-w-7xl mx-auto px-6 py-5 flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold">
-              🚖 Driver Dashboard
-            </h1>
-            <p className="text-gray-300 text-sm">
-              Welcome back, Driver
-            </p>
-          </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 p-4 md:p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="bg-white/80 backdrop-blur-md rounded-3xl shadow-xl shadow-blue-100/50 p-6 md:p-8 border border-white/50">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="bg-gradient-to-br from-blue-600 to-indigo-600 p-3 rounded-2xl shadow-lg shadow-blue-500/30">
+                <CarIcon className="w-8 h-8 text-white" />
+              </div>
+              <div>
+                <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
+                  Driver Dashboard
+                </h1>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-block w-2 h-2 rounded-full ${rideStatus === "idle" ? "bg-green-400" : "bg-yellow-400"} animate-pulse`}
+                  ></span>
+                  <p className="text-slate-500 text-sm">
+                    {rideStatus === "idle"
+                      ? "Available"
+                      : `Status: ${statusBadge.label}`}
+                  </p>
+                </div>
+              </div>
+            </div>
 
-          <div className="flex items-center gap-2 bg-green-600 px-4 py-2 rounded-full">
-            <div className="w-3 h-3 rounded-full bg-white animate-pulse"></div>
-            <span className="font-medium">Online</span>
+            <div className="flex items-center gap-3 flex-wrap">
+              {rideStatus !== "idle" && (
+                <div
+                  className={`${statusBadge.color} text-white px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2`}
+                >
+                  <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                  {statusBadge.label}
+                </div>
+              )}
+              <button
+                onClick={toggleOnlineStatus}
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-medium transition-all duration-300 ${
+                  isOnline
+                    ? "bg-green-500 hover:bg-green-600 text-white shadow-lg shadow-green-500/30"
+                    : "bg-slate-300 hover:bg-slate-400 text-slate-700"
+                }`}
+              >
+                <span className="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+                {isOnline ? "Online" : "Offline"}
+              </button>
+              <button
+                onClick={fetchAvailableRides}
+                disabled={fetchingRides}
+                className="bg-blue-100 hover:bg-blue-200 text-blue-700 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 flex items-center gap-2"
+              >
+                <RefreshCwIcon
+                  className={`w-4 h-4 ${fetchingRides ? "animate-spin" : ""}`}
+                />
+                Refresh
+              </button>
+              <div className="bg-slate-100 px-4 py-2 rounded-full text-slate-600 text-sm font-medium flex items-center gap-2">
+                <UsersIcon className="w-4 h-4" />
+                ID: {DriverID.slice(-6)}
+              </div>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto p-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
-          <div className="bg-white shadow rounded-2xl p-5">
-            <h3 className="text-gray-500 text-sm">
-              Driver Status
-            </h3>
-            <p className="text-2xl font-bold text-green-600">
-              Online
-            </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white rounded-2xl shadow-lg p-6 border border-slate-100 hover:shadow-xl transition-shadow duration-300">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-slate-500 text-sm font-medium">Status</p>
+                <p
+                  className={`text-2xl font-bold mt-1 ${isOnline ? "text-green-600" : "text-red-600"}`}
+                >
+                  {isOnline ? "Online" : "Offline"}
+                </p>
+              </div>
+              <div
+                className={`${isOnline ? "bg-green-100" : "bg-red-100"} p-3 rounded-xl`}
+              >
+                <WifiIcon
+                  className={`w-6 h-6 ${isOnline ? "text-green-600" : "text-red-600"}`}
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="bg-white shadow rounded-2xl p-5">
-            <h3 className="text-gray-500 text-sm">
-              Current Ride
-            </h3>
-            <p className="text-2xl font-bold">
-              {rideData ? "1 Active" : "No Ride"}
-            </p>
+          <div className="bg-white rounded-2xl shadow-lg p-6 border border-slate-100 hover:shadow-xl transition-shadow duration-300">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-slate-500 text-sm font-medium">
+                  Current Ride
+                </p>
+                <p className="text-2xl font-bold text-slate-800 mt-1">
+                  {currentRide ? "Active" : "No Ride"}
+                </p>
+              </div>
+              <div className="bg-indigo-100 p-3 rounded-xl">
+                <CarIcon className="w-6 h-6 text-indigo-600" />
+              </div>
+            </div>
           </div>
 
-          <div className="bg-white shadow rounded-2xl p-5">
-            <h3 className="text-gray-500 text-sm">
-              Location Status
-            </h3>
-            <p className="text-2xl font-bold text-blue-600">
-              {liveLocation ? "Live" : "Fetching..."}
-            </p>
+          <div className="bg-white rounded-2xl shadow-lg p-6 border border-slate-100 hover:shadow-xl transition-shadow duration-300">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-slate-500 text-sm font-medium">
+                  Available Rides
+                </p>
+                <p className="text-2xl font-bold text-blue-600 mt-1">
+                  {availableRides.length}
+                </p>
+              </div>
+              <div className="bg-blue-100 p-3 rounded-xl">
+                <NavigationIcon className="w-6 h-6 text-blue-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-lg p-6 border border-slate-100 hover:shadow-xl transition-shadow duration-300">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-slate-500 text-sm font-medium">Messages</p>
+                <p className="text-2xl font-bold text-purple-600 mt-1">
+                  {chatMessages.length}
+                </p>
+              </div>
+              <div className="bg-purple-100 p-3 rounded-xl">
+                <MessageSquareIcon className="w-6 h-6 text-purple-600" />
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Ride Request Section */}
-        <div className="bg-white rounded-3xl shadow-lg p-6 relative">
-          <h2 className="text-2xl font-bold mb-4">
-            Incoming Ride Requests
-          </h2>
+        {/* Live Tracking Status */}
+        {(rideStatus === "accepted" || rideStatus === "onRide") && (
+          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-3xl p-4 border border-blue-100 animate-in slide-in-from-bottom-4 duration-300">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="bg-blue-500 p-2 rounded-xl animate-pulse">
+                  <ActivityIcon className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-blue-900">
+                    Live Tracking Active
+                  </p>
+                  <p className="text-xs text-blue-700">
+                    Accuracy: {accuracy ? `${Math.round(accuracy)}m` : "N/A"} •
+                    Speed: {speed ? `${Math.round(speed * 3.6)}km/h` : "0km/h"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-4 text-sm flex-wrap">
+                <div>
+                  <span className="text-blue-700">Distance:</span>
+                  <span className="font-bold text-blue-900 ml-1">
+                    {formatDistance(distanceTraveled)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-blue-700">Duration:</span>
+                  <span className="font-bold text-blue-900 ml-1">
+                    {formatDuration(duration)}
+                  </span>
+                </div>
+                {ridePath.length > 0 && (
+                  <div>
+                    <span className="text-blue-700">Points:</span>
+                    <span className="font-bold text-blue-900 ml-1">
+                      {ridePath.length}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
-          {!rideData ? (
-            <div className="text-center py-16">
-              <p className="text-gray-500 text-lg">
-                No ride requests available
-              </p>
+        {/* Main Grid: Chat + Ride Request + Ride Controls */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Chat Section */}
+          <div className="lg:col-span-1 bg-white rounded-3xl shadow-xl shadow-blue-100/50 p-6 border border-white/50">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="bg-gradient-to-br from-purple-500 to-pink-500 p-2 rounded-xl">
+                <MessageSquareIcon className="w-5 h-5 text-white" />
+              </div>
+              <h2 className="text-xl font-bold text-slate-800">Live Chat</h2>
+              {currentRide && (
+                <span className="ml-auto text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-medium">
+                  Active Ride
+                </span>
+              )}
             </div>
-          ) : (
-            <div className="border rounded-2xl p-4 bg-yellow-50 border-yellow-200">
-              <RideRequestCard
-                ride={rideData}
-                onAccept={handleAccept}
-                onReject={handleReject}
+
+            {/* Chat Messages */}
+            <div className="bg-slate-50 rounded-2xl p-4 h-64 overflow-y-auto mb-4 space-y-3">
+              {chatMessages.length === 0 ? (
+                <div className="text-center text-slate-400 text-sm py-10">
+                  <MessageSquareIcon className="w-10 h-10 mx-auto mb-2 opacity-30" />
+                  No messages yet
+                </div>
+              ) : (
+                chatMessages.map((msg, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex ${
+                      msg.sender === "driver" ? "justify-end" : "justify-start"
+                    }`}
+                  >
+                    <div
+                      className={`max-w-[80%] px-4 py-2.5 rounded-2xl ${
+                        msg.sender === "driver"
+                          ? "bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/30"
+                          : "bg-white text-slate-800 shadow-md border border-slate-100"
+                      }`}
+                    >
+                      <p className="text-sm break-words">{msg.message}</p>
+                      <span className="text-[10px] opacity-70 mt-1 block">
+                        {msg.sender === "driver" ? "You" : "Rider"}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Chat Input */}
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={Msg}
+                onChange={(e) => setMsg(e.target.value)}
+                onKeyPress={(e) => e.key === "Enter" && sendMsg()}
+                placeholder={
+                  currentRide ? "Type a message..." : "No active ride"
+                }
+                disabled={!currentRide}
+                className="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               />
+              <button
+                onClick={sendMsg}
+                disabled={!currentRide || !Msg.trim()}
+                className="bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-5 py-2.5 rounded-xl transition-all duration-200 shadow-lg shadow-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:from-blue-500 disabled:hover:to-blue-600 flex items-center gap-2"
+              >
+                <SendIcon className="w-4 h-4" />
+                <span className="hidden sm:inline">Send</span>
+              </button>
             </div>
-          )}
+          </div>
+
+          {/* Ride Request & Controls Section */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Ride Request Section */}
+            <div className="bg-white rounded-3xl shadow-xl shadow-blue-100/50 p-6 border border-white/50">
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="bg-gradient-to-br from-orange-500 to-red-500 p-2 rounded-xl">
+                    <NavigationIcon className="w-5 h-5 text-white" />
+                  </div>
+                  <h2 className="text-xl font-bold text-slate-800">
+                    Ride Requests
+                  </h2>
+                  {availableRides.length > 0 && (
+                    <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-medium">
+                      {availableRides.length} available
+                    </span>
+                  )}
+                </div>
+                {rideData && (
+                  <span className="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1.5 animate-pulse">
+                    <ClockIcon className="w-3.5 h-3.5" />
+                    New Request
+                  </span>
+                )}
+              </div>
+
+              {!rideData ? (
+                <div className="text-center py-16">
+                  <div className="bg-slate-50 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <CarIcon className="w-10 h-10 text-slate-300" />
+                  </div>
+                  <p className="text-slate-500 text-lg font-medium">
+                    {isOnline
+                      ? "No ride requests available"
+                      : "You are offline"}
+                  </p>
+                  <p className="text-slate-400 text-sm mt-1">
+                    {isOnline
+                      ? "You'll see incoming requests here"
+                      : "Go online to receive ride requests"}
+                  </p>
+                  {availableRides.length === 0 && isOnline && (
+                    <button
+                      onClick={fetchAvailableRides}
+                      disabled={fetchingRides}
+                      className="mt-4 text-blue-600 hover:text-blue-700 font-medium text-sm flex items-center gap-2 mx-auto"
+                    >
+                      <RefreshCwIcon
+                        className={`w-4 h-4 ${fetchingRides ? "animate-spin" : ""}`}
+                      />
+                      Check for available rides
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="bg-gradient-to-br from-yellow-50/80 to-orange-50/80 rounded-2xl p-1 border-2 border-yellow-200/50 animate-in slide-in-from-bottom-4 duration-300">
+                  <div className="bg-white rounded-xl p-6">
+                    <RideRequestCard
+                      ride={rideData}
+                      onAccept={handleAccept}
+                      onReject={handleReject}
+                      driverId={DriverID}
+                    />
+                    {availableRides.length > 1 && (
+                      <p className="text-xs text-slate-400 mt-3 text-center">
+                        {availableRides.length - 1} more ride
+                        {availableRides.length - 1 > 1 ? "s" : ""} available
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Current Ride Controls */}
+            {currentRide && rideStatus !== "completed" && (
+              <div className="bg-white rounded-3xl shadow-xl shadow-blue-100/50 p-6 border border-white/50 animate-in slide-in-from-bottom-4 duration-300">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="bg-gradient-to-br from-blue-500 to-cyan-500 p-2 rounded-xl">
+                    <CarIcon className="w-5 h-5 text-white" />
+                  </div>
+                  <h2 className="text-xl font-bold text-slate-800">
+                    Ride Controls
+                  </h2>
+                  {trackingActive && (
+                    <span className="ml-auto text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-medium flex items-center gap-1">
+                      <ActivityIcon className="w-3 h-3 animate-pulse" />
+                      Tracking
+                    </span>
+                  )}
+                </div>
+
+                <div className="bg-blue-50 rounded-2xl p-4 mb-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-slate-500">Ride ID</p>
+                      <p className="font-medium text-slate-800">
+                        {currentRide._id?.slice(-8)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-500">Status</p>
+                      <p
+                        className={`font-medium ${rideStatus === "onRide" ? "text-green-600" : "text-blue-600"}`}
+                      >
+                        {rideStatus.charAt(0).toUpperCase() +
+                          rideStatus.slice(1)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-500">Fare</p>
+                      <p className="font-medium text-slate-800">
+                        ₹
+                        {currentRide.fare?.totalFare ||
+                          currentRide.fare ||
+                          "N/A"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-500">Pickup</p>
+                      <p className="font-medium text-slate-800 text-sm truncate">
+                        {currentRide.pickup?.address || "N/A"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex gap-3">
+                  {rideStatus === "accepted" && (
+                    <>
+                      <button
+                        onClick={startRide}
+                        disabled={loading}
+                        className="flex-1 bg-gradient-to-br from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white py-3 rounded-xl font-medium shadow-lg shadow-green-500/30 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <PlayIcon className="w-5 h-5" />
+                        Start Ride
+                      </button>
+                      <button
+                        onClick={cancelRide}
+                        className="flex-1 bg-red-50 hover:bg-red-100 text-red-600 py-3 rounded-xl font-medium transition-all duration-200 flex items-center justify-center gap-2"
+                      >
+                        <XIcon className="w-5 h-5" />
+                        Cancel
+                      </button>
+                    </>
+                  )}
+                  {rideStatus === "onRide" && (
+                    <button
+                      onClick={endRide}
+                      disabled={loading}
+                      className="w-full bg-gradient-to-br from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white py-3 rounded-xl font-medium shadow-lg shadow-purple-500/30 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <StopCircleIcon className="w-5 h-5" />
+                      End Ride
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Quick Stats */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-white rounded-2xl shadow-lg p-4 border border-slate-100">
+                <div className="flex items-center gap-2 mb-1">
+                  <WalletIcon className="w-4 h-4 text-green-600" />
+                  <p className="text-sm text-slate-500">Today's Earnings</p>
+                </div>
+                <p className="text-2xl font-bold text-slate-800">
+                  ₹
+                  {earnings?.reduce(
+                    (sum, ride) => sum + Math.round(ride.fare?.totalFare || 0),
+                    0,
+                  ) || 0}
+                </p>
+              </div>
+              <div className="bg-white rounded-2xl shadow-lg p-4 border border-slate-100">
+                <div className="flex items-center gap-2 mb-1">
+                  <HistoryIcon className="w-4 h-4 text-blue-600" />
+                  <p className="text-sm text-slate-500">Total Rides</p>
+                </div>
+                <p className="text-2xl font-bold text-slate-800">
+                  {rideHistory?.length || 0}
+                </p>
+              </div>
+            </div>
+
+            {/* Path Statistics */}
+            {ridePath.length > 0 && (
+              <div className="bg-white rounded-2xl shadow-lg p-4 border border-slate-100 animate-in slide-in-from-bottom-4 duration-300">
+                <div className="flex items-center gap-2 mb-2">
+                  <MapPinIcon className="w-4 h-4 text-blue-600" />
+                  <p className="text-sm font-medium text-slate-700">
+                    Trip Statistics
+                  </p>
+                </div>
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div>
+                    <p className="text-xs text-slate-500">Distance</p>
+                    <p className="font-bold text-slate-800">
+                      {formatDistance(distanceTraveled)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Duration</p>
+                    <p className="font-bold text-slate-800">
+                      {formatDuration(duration)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Avg Speed</p>
+                    <p className="font-bold text-slate-800">
+                      {duration > 0
+                        ? `${((distanceTraveled / duration) * 3600).toFixed(1)}km/h`
+                        : "0km/h"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
+
+      {/* Rating Modal */}
+      {showRatingModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 animate-in zoom-in-90 duration-300">
+            <div className="text-center mb-6">
+              <div className="bg-gradient-to-br from-yellow-400 to-orange-400 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
+                <StarIcon className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800">
+                Rate Your Rider
+              </h3>
+              <p className="text-slate-500 text-sm">How was your experience?</p>
+              {ratingSubmitted && (
+                <p className="text-green-600 text-sm mt-2">
+                  Rating submitted successfully!
+                </p>
+              )}
+            </div>
+
+            <div className="flex justify-center gap-2 mb-4">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  onClick={() => setRatingData({ ...ratingData, rating: star })}
+                  disabled={ratingSubmitted}
+                  className={`w-12 h-12 rounded-full text-2xl transition-all duration-200 ${
+                    ratingData.rating >= star
+                      ? "bg-yellow-400 text-white shadow-lg shadow-yellow-400/30 scale-110"
+                      : "bg-slate-100 text-slate-300 hover:bg-slate-200"
+                  } ${ratingSubmitted ? "opacity-50 cursor-not-allowed" : ""}`}
+                >
+                  ★
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              value={ratingData.feedback}
+              onChange={(e) =>
+                setRatingData({ ...ratingData, feedback: e.target.value })
+              }
+              placeholder="Share your feedback (optional)"
+              disabled={ratingSubmitted}
+              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none h-24 disabled:opacity-50 disabled:cursor-not-allowed"
+            />
+
+            <div className="flex gap-3 mt-4">
+              <button
+                onClick={() => {
+                  setShowRatingModal(false);
+                  setRideStatus("idle");
+                  setCurrentRide(null);
+                  fetchAvailableRides();
+                }}
+                className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-xl font-medium transition-all duration-200"
+              >
+                {ratingSubmitted ? "Close" : "Skip"}
+              </button>
+              {!ratingSubmitted && (
+                <button
+                  onClick={submitRating}
+                  className="flex-1 bg-gradient-to-br from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white py-3 rounded-xl font-medium shadow-lg shadow-blue-500/30 transition-all duration-200"
+                >
+                  Submit Rating
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

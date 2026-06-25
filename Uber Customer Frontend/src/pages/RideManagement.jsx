@@ -19,11 +19,17 @@ import {
   MdCalendarToday,
   MdSearch,
 } from "react-icons/md";
-import { FaRupeeSign, FaMapMarkerAlt, FaUser, FaPhone, FaCar } from "react-icons/fa";
+import {
+  FaRupeeSign,
+  FaMapMarkerAlt,
+  FaUser,
+  FaPhone,
+  FaCar,
+} from "react-icons/fa";
 import { GiSteeringWheel } from "react-icons/gi";
 import { format } from "date-fns";
 
-import 'sweetalert2/dist/sweetalert2.min.css';
+import "sweetalert2/dist/sweetalert2.min.css";
 
 const RideManagement = () => {
   const [activeRide, setActiveRide] = useState(null);
@@ -45,14 +51,14 @@ const RideManagement = () => {
   const showToast = (icon, title, timer = 3000) => {
     Swal.mixin({
       toast: true,
-      position: 'top-end',
+      position: "top-end",
       showConfirmButton: false,
       timer: timer,
       timerProgressBar: true,
       didOpen: (toast) => {
-        toast.addEventListener('mouseenter', Swal.stopTimer);
-        toast.addEventListener('mouseleave', Swal.resumeTimer);
-      }
+        toast.addEventListener("mouseenter", Swal.stopTimer);
+        toast.addEventListener("mouseleave", Swal.resumeTimer);
+      },
     }).fire({
       icon: icon,
       title: title,
@@ -90,7 +96,7 @@ const RideManagement = () => {
     } catch (error) {
       console.error("Error fetching ride history:", error);
       setRideHistory([]);
-      showToast('error', 'Failed to load ride history', 3000);
+      showToast("error", "Failed to load ride history", 3000);
     }
   };
 
@@ -99,54 +105,55 @@ const RideManagement = () => {
     try {
       const response = await getRideDetailsAPI(locationId);
       let detailsData = [];
-      
+
       // Handle the response structure
       if (response?.data?.data) {
         detailsData = response.data.data;
       } else if (response?.data) {
         detailsData = response.data;
       }
-      
+
       console.log("Ride Details Response:", detailsData); // Debug log
-      
+
       if (Array.isArray(detailsData) && detailsData.length > 0) {
         // The first item in the array contains the ride details
         const rideDetail = detailsData[0];
-        
+
         // Safely extract fare amount
         let fareAmount = 0;
         if (rideDetail.fare) {
-          if (typeof rideDetail.fare === 'object') {
-            fareAmount = rideDetail.fare.totalFare || rideDetail.fare.baseFare || 0;
+          if (typeof rideDetail.fare === "object") {
+            fareAmount =
+              rideDetail.fare.totalFare || rideDetail.fare.baseFare || 0;
           } else {
             fareAmount = rideDetail.fare;
           }
         }
-        
+
         // Format the ride details for display
         const formattedDetails = {
           ...rideDetail,
           displayFare: fareAmount,
           fareBreakdown: rideDetail.fare,
-          status: rideDetail.status || 'pending',
+          status: rideDetail.status || "pending",
           rideId: rideDetail._id,
           routeId: rideDetail.route,
           createdAt: rideDetail.createdAt,
           updatedAt: rideDetail.updatedAt,
         };
-        
+
         setSelectedRideDetails(formattedDetails);
         setShowDetailsModal(true);
       } else {
-        showToast('info', 'No details found for this ride', 2000);
+        showToast("info", "No details found for this ride", 2000);
       }
     } catch (error) {
       console.error("Error fetching ride details:", error);
       Swal.fire({
-        icon: 'error',
-        title: 'Failed to Load',
-        text: error.response?.data?.message || 'Could not load ride details',
-        confirmButtonColor: '#3b82f6',
+        icon: "error",
+        title: "Failed to Load",
+        text: error.response?.data?.message || "Could not load ride details",
+        confirmButtonColor: "#3b82f6",
       });
     }
   };
@@ -155,21 +162,21 @@ const RideManagement = () => {
   const handleRateDriver = async () => {
     if (ratingData.rating === 0) {
       Swal.fire({
-        icon: 'warning',
-        title: 'Rating Required',
-        text: 'Please select a rating before submitting',
-        confirmButtonColor: '#3b82f6',
+        icon: "warning",
+        title: "Rating Required",
+        text: "Please select a rating before submitting",
+        confirmButtonColor: "#3b82f6",
       });
       return;
     }
 
     setIsSubmitting(true);
     Swal.fire({
-      title: 'Submitting Rating...',
+      title: "Submitting Rating...",
       allowOutsideClick: false,
       didOpen: () => {
         Swal.showLoading();
-      }
+      },
     });
 
     try {
@@ -178,7 +185,7 @@ const RideManagement = () => {
         feedback: ratingData.feedback,
       });
       Swal.close();
-      showToast('success', 'Thank you for your feedback!', 2000);
+      showToast("success", "Thank you for your feedback!", 2000);
       setShowRatingModal(false);
       setRatingData({ rating: 0, feedback: "" });
       setSelectedRideForRating(null);
@@ -187,10 +194,10 @@ const RideManagement = () => {
       Swal.close();
       console.error("Error submitting rating:", error);
       Swal.fire({
-        icon: 'error',
-        title: 'Failed to Submit',
-        text: error.response?.data?.message || 'Could not submit rating',
-        confirmButtonColor: '#3b82f6',
+        icon: "error",
+        title: "Failed to Submit",
+        text: error.response?.data?.message || "Could not submit rating",
+        confirmButtonColor: "#3b82f6",
       });
     } finally {
       setIsSubmitting(false);
@@ -209,34 +216,34 @@ const RideManagement = () => {
   // Get status badge color
   const getStatusBadge = (status) => {
     const statusColors = {
-      pending: 'bg-yellow-100 text-yellow-800',
-      searching: 'bg-blue-100 text-blue-800',
-      accepted: 'bg-green-100 text-green-800',
-      arriving: 'bg-purple-100 text-purple-800',
-      onRide: 'bg-indigo-100 text-indigo-800',
-      onride: 'bg-indigo-100 text-indigo-800',
-      completed: 'bg-gray-100 text-gray-800',
-      cancelled: 'bg-red-100 text-red-800',
-      rejected: 'bg-orange-100 text-orange-800',
+      pending: "bg-yellow-100 text-yellow-800",
+      searching: "bg-blue-100 text-blue-800",
+      accepted: "bg-green-100 text-green-800",
+      arriving: "bg-purple-100 text-purple-800",
+      onRide: "bg-indigo-100 text-indigo-800",
+      onride: "bg-indigo-100 text-indigo-800",
+      completed: "bg-gray-100 text-gray-800",
+      cancelled: "bg-red-100 text-red-800",
+      rejected: "bg-orange-100 text-orange-800",
     };
-    return statusColors[status?.toLowerCase()] || 'bg-gray-100 text-gray-800';
+    return statusColors[status?.toLowerCase()] || "bg-gray-100 text-gray-800";
   };
 
   // Get status icon
   const getStatusIcon = (status) => {
-    switch(status?.toLowerCase()) {
-      case 'searching':
+    switch (status?.toLowerCase()) {
+      case "searching":
         return <MdSearch className="text-blue-600" />;
-      case 'accepted':
+      case "accepted":
         return <FaUser className="text-green-600" />;
-      case 'arriving':
+      case "arriving":
         return <FaCar className="text-purple-600" />;
-      case 'onride':
-      case 'onRide':
+      case "onride":
+      case "onRide":
         return <GiSteeringWheel className="text-indigo-600" />;
-      case 'completed':
+      case "completed":
         return <MdHistory className="text-gray-600" />;
-      case 'cancelled':
+      case "cancelled":
         return <MdClose className="text-red-600" />;
       default:
         return <MdDirectionsCar className="text-gray-600" />;
@@ -245,16 +252,21 @@ const RideManagement = () => {
 
   // Format date
   const formatDate = (date) => {
-    if (!date) return 'N/A';
+    if (!date) return "N/A";
     try {
-      return format(new Date(date), 'MMM dd, yyyy • hh:mm a');
+      return format(new Date(date), "MMM dd, yyyy • hh:mm a");
     } catch (error) {
-      return 'Invalid Date';
+      return "Invalid Date";
     }
   };
 
   // Render stars for rating
-  const renderStars = (rating, interactive = false, onRatingClick, onRatingHover) => {
+  const renderStars = (
+    rating,
+    interactive = false,
+    onRatingClick,
+    onRatingHover,
+  ) => {
     const stars = [];
     for (let i = 1; i <= 5; i++) {
       stars.push(
@@ -264,14 +276,18 @@ const RideManagement = () => {
           onClick={() => interactive && onRatingClick(i)}
           onMouseEnter={() => interactive && onRatingHover(i)}
           onMouseLeave={() => interactive && onRatingHover(0)}
-          className={interactive ? 'cursor-pointer transition-transform hover:scale-110' : 'cursor-default'}
+          className={
+            interactive
+              ? "cursor-pointer transition-transform hover:scale-110"
+              : "cursor-default"
+          }
         >
           {i <= (interactive ? hoverRating || ratingData.rating : rating) ? (
             <MdStar className="text-yellow-400 text-3xl" />
           ) : (
             <MdStarBorder className="text-gray-300 text-3xl" />
           )}
-        </button>
+        </button>,
       );
     }
     return stars;
@@ -296,7 +312,9 @@ const RideManagement = () => {
           <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
             My Rides
           </h1>
-          <p className="text-gray-500 mt-2">Track your active rides and view history</p>
+          <p className="text-gray-500 mt-2">
+            Track your active rides and view history
+          </p>
         </div>
 
         {/* Tabs */}
@@ -344,7 +362,9 @@ const RideManagement = () => {
                     </div>
                     <div className="text-right">
                       <p className="text-sm opacity-75">Ride ID</p>
-                      <p className="font-mono text-sm">#{activeRide._id?.slice(-8)}</p>
+                      <p className="font-mono text-sm">
+                        #{activeRide._id?.slice(-8)}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -360,9 +380,12 @@ const RideManagement = () => {
                         </div>
                       </div>
                       <div className="flex-1">
-                        <p className="text-sm text-gray-500 font-medium">PICKUP LOCATION</p>
+                        <p className="text-sm text-gray-500 font-medium">
+                          PICKUP LOCATION
+                        </p>
                         <p className="font-semibold text-gray-800 mt-1">
-                          {activeRide.pickup?.address || "Location selected on map"}
+                          {activeRide.pickup?.address ||
+                            "Location selected on map"}
                         </p>
                       </div>
                     </div>
@@ -377,9 +400,12 @@ const RideManagement = () => {
                         </div>
                       </div>
                       <div className="flex-1">
-                        <p className="text-sm text-gray-500 font-medium">DESTINATION</p>
+                        <p className="text-sm text-gray-500 font-medium">
+                          DESTINATION
+                        </p>
                         <p className="font-semibold text-gray-800 mt-1">
-                          {activeRide.destination?.address || "Location selected on map"}
+                          {activeRide.destination?.address ||
+                            "Location selected on map"}
                         </p>
                       </div>
                     </div>
@@ -395,15 +421,21 @@ const RideManagement = () => {
                       <div className="grid grid-cols-2 gap-3">
                         <div>
                           <p className="text-xs text-gray-500">Driver Name</p>
-                          <p className="font-medium text-gray-800">{activeRide.driver.name || "N/A"}</p>
+                          <p className="font-medium text-gray-800">
+                            {activeRide.driver.name || "N/A"}
+                          </p>
                         </div>
                         <div>
                           <p className="text-xs text-gray-500">Vehicle</p>
-                          <p className="font-medium text-gray-800">{activeRide.driver.vehicle || "N/A"}</p>
+                          <p className="font-medium text-gray-800">
+                            {activeRide.driver.vehicle || "N/A"}
+                          </p>
                         </div>
                         <div>
                           <p className="text-xs text-gray-500">Plate Number</p>
-                          <p className="font-medium text-gray-800">{activeRide.driver.plateNumber || "N/A"}</p>
+                          <p className="font-medium text-gray-800">
+                            {activeRide.driver.plateNumber || "N/A"}
+                          </p>
                         </div>
                       </div>
                     </div>
@@ -420,9 +452,11 @@ const RideManagement = () => {
                       <p className="text-sm text-gray-500 font-medium">FARE</p>
                       <p className="text-2xl font-bold text-green-600 flex items-center gap-1">
                         <FaRupeeSign size={18} />
-                        {typeof activeRide.fare === 'object' 
-                          ? (activeRide.fare.totalFare?.toFixed(2) || activeRide.fare.baseFare || 0)
-                          : (activeRide.fare || "Calculating...")}
+                        {typeof activeRide.fare === "object"
+                          ? activeRide.fare.totalFare?.toFixed(2) ||
+                            activeRide.fare.baseFare ||
+                            0
+                          : activeRide.fare || "Calculating..."}
                       </p>
                     </div>
                   </div>
@@ -444,8 +478,12 @@ const RideManagement = () => {
                 <div className="text-gray-400 mb-4">
                   <MdDirectionsCar size={80} className="mx-auto" />
                 </div>
-                <h3 className="text-2xl font-semibold text-gray-600 mb-2">No Active Rides</h3>
-                <p className="text-gray-500">You don't have any active rides at the moment</p>
+                <h3 className="text-2xl font-semibold text-gray-600 mb-2">
+                  No Active Rides
+                </h3>
+                <p className="text-gray-500">
+                  You don't have any active rides at the moment
+                </p>
               </div>
             )}
           </div>
@@ -459,8 +497,12 @@ const RideManagement = () => {
                 <div className="text-gray-400 mb-4">
                   <MdHistory size={80} className="mx-auto" />
                 </div>
-                <h3 className="text-2xl font-semibold text-gray-600 mb-2">No Ride History</h3>
-                <p className="text-gray-500">Your past rides will appear here</p>
+                <h3 className="text-2xl font-semibold text-gray-600 mb-2">
+                  No Ride History
+                </h3>
+                <p className="text-gray-500">
+                  Your past rides will appear here
+                </p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -472,17 +514,23 @@ const RideManagement = () => {
                     <div className="p-5">
                       <div className="flex justify-between items-start mb-4">
                         <div className="flex items-center gap-3">
-                          <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadge(ride.status)}`}>
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadge(ride.status)}`}
+                          >
                             {ride.status?.toUpperCase()}
                           </span>
-                          <p className="text-xs text-gray-400 font-mono">#{ride._id?.slice(-8)}</p>
+                          <p className="text-xs text-gray-400 font-mono">
+                            #{ride._id?.slice(-8)}
+                          </p>
                         </div>
                         <div className="text-right">
                           <p className="text-xl font-bold text-green-600 flex items-center gap-1">
                             <FaRupeeSign size={16} />
-                            {typeof ride.fare === 'object' 
-                              ? (ride.fare.totalFare?.toFixed(2) || ride.fare.baseFare || 0)
-                              : (ride.fare || 'N/A')}
+                            {typeof ride.fare === "object"
+                              ? ride.fare.totalFare?.toFixed(2) ||
+                                ride.fare.baseFare ||
+                                0
+                              : ride.fare || "N/A"}
                           </p>
                         </div>
                       </div>
@@ -494,7 +542,9 @@ const RideManagement = () => {
                             <div className="w-2 h-2 bg-green-600 rounded-full mt-2"></div>
                             <div className="flex-1">
                               <p className="text-xs text-gray-500">FROM</p>
-                              <p className="text-sm text-gray-700">{ride.pickup.address}</p>
+                              <p className="text-sm text-gray-700">
+                                {ride.pickup.address}
+                              </p>
                             </div>
                           </div>
                         )}
@@ -503,7 +553,9 @@ const RideManagement = () => {
                             <div className="w-2 h-2 bg-red-600 rounded-full mt-2"></div>
                             <div className="flex-1">
                               <p className="text-xs text-gray-500">TO</p>
-                              <p className="text-sm text-gray-700">{ride.destination.address}</p>
+                              <p className="text-sm text-gray-700">
+                                {ride.destination.address}
+                              </p>
                             </div>
                           </div>
                         )}
@@ -542,7 +594,10 @@ const RideManagement = () => {
 
       {/* Ride Details Modal */}
       {showDetailsModal && selectedRideDetails && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" style={{ backdropFilter: "blur(4px)" }}>
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+          style={{ backdropFilter: "blur(4px)" }}
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center">
@@ -561,7 +616,9 @@ const RideManagement = () => {
             {/* Modal Body */}
             <div className="p-6 space-y-5">
               {/* Ride Status */}
-              <div className={`${getStatusBadge(selectedRideDetails.status)} p-4 rounded-xl`}>
+              <div
+                className={`${getStatusBadge(selectedRideDetails.status)} p-4 rounded-xl`}
+              >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     {getStatusIcon(selectedRideDetails.status)}
@@ -569,7 +626,9 @@ const RideManagement = () => {
                       {selectedRideDetails.status}
                     </span>
                   </div>
-                  <p className="text-sm font-mono">ID: #{selectedRideDetails._id?.slice(-8)}</p>
+                  <p className="text-sm font-mono">
+                    ID: #{selectedRideDetails._id?.slice(-8)}
+                  </p>
                 </div>
               </div>
 
@@ -580,8 +639,12 @@ const RideManagement = () => {
                     <MdLocationOn className="text-green-600 text-xl" />
                   </div>
                   <div className="flex-1">
-                    <p className="text-xs text-gray-500 font-medium">PICKUP LOCATION</p>
-                    <p className="text-gray-800 font-medium mt-1">{selectedRideDetails.pickup?.address || "N/A"}</p>
+                    <p className="text-xs text-gray-500 font-medium">
+                      PICKUP LOCATION
+                    </p>
+                    <p className="text-gray-800 font-medium mt-1">
+                      {selectedRideDetails.pickup?.address || "N/A"}
+                    </p>
                   </div>
                 </div>
               )}
@@ -592,8 +655,12 @@ const RideManagement = () => {
                     <FaMapMarkerAlt className="text-red-600 text-xl" />
                   </div>
                   <div className="flex-1">
-                    <p className="text-xs text-gray-500 font-medium">DESTINATION</p>
-                    <p className="text-gray-800 font-medium mt-1">{selectedRideDetails.destination?.address || "N/A"}</p>
+                    <p className="text-xs text-gray-500 font-medium">
+                      DESTINATION
+                    </p>
+                    <p className="text-gray-800 font-medium mt-1">
+                      {selectedRideDetails.destination?.address || "N/A"}
+                    </p>
                   </div>
                 </div>
               )}
@@ -601,22 +668,29 @@ const RideManagement = () => {
               {/* Driver Information */}
               {selectedRideDetails.driver && (
                 <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4">
+                  {console.log("Test: ", selectedRideDetails.driver)}
                   <h3 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
                     <FaUser className="text-blue-600" />
                     Driver Details
                   </h3>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <p className="text-xs text-gray-500">Name</p>
-                      <p className="font-medium text-gray-800">{selectedRideDetails.driver.name || "N/A"}</p>
+                      <p className="text-xs text-gray-500">Name.</p>
+                      <p className="font-medium text-gray-800">
+                        {selectedRideDetails.driver.fullName || "N/A"}
+                      </p>
                     </div>
                     <div>
-                      <p className="text-xs text-gray-500">Vehicle</p>
-                      <p className="font-medium text-gray-800">{selectedRideDetails.driver.vehicle || "N/A"}</p>
+                      <p className="text-xs text-gray-500">Phone No.</p>
+                      <p className="font-medium text-gray-800">
+                        {selectedRideDetails.driver.phoneNumber || "N/A"}
+                      </p>
                     </div>
                     <div>
-                      <p className="text-xs text-gray-500">Plate Number</p>
-                      <p className="font-medium text-gray-800">{selectedRideDetails.driver.plateNumber || "N/A"}</p>
+                      <p className="text-xs text-gray-500">Plate Number.</p>
+                      <p className="font-medium text-gray-800">
+                        {selectedRideDetails.driver.vehicleNumber || "N/A"}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -632,15 +706,21 @@ const RideManagement = () => {
                   {selectedRideDetails.createdAt && (
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-500">Created:</span>
-                      <span className="font-medium">{formatDate(selectedRideDetails.createdAt)}</span>
+                      <span className="font-medium">
+                        {formatDate(selectedRideDetails.createdAt)}
+                      </span>
                     </div>
                   )}
-                  {selectedRideDetails.updatedAt && selectedRideDetails.updatedAt !== selectedRideDetails.createdAt && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-500">Last Updated:</span>
-                      <span className="font-medium">{formatDate(selectedRideDetails.updatedAt)}</span>
-                    </div>
-                  )}
+                  {selectedRideDetails.updatedAt &&
+                    selectedRideDetails.updatedAt !==
+                      selectedRideDetails.createdAt && (
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-500">Last Updated:</span>
+                        <span className="font-medium">
+                          {formatDate(selectedRideDetails.updatedAt)}
+                        </span>
+                      </div>
+                    )}
                 </div>
               </div>
 
@@ -652,7 +732,7 @@ const RideManagement = () => {
                     Payment Summary
                   </h3>
                   <div className="space-y-2">
-                    {typeof selectedRideDetails.fare === 'object' ? (
+                    {typeof selectedRideDetails.fare === "object" ? (
                       <>
                         <div className="flex justify-between">
                           <span className="text-gray-600">Base Fare:</span>
@@ -665,7 +745,9 @@ const RideManagement = () => {
                           <span className="text-gray-600">Distance Fare:</span>
                           <span className="font-medium flex items-center gap-1">
                             <FaRupeeSign size={12} />
-                            {selectedRideDetails.fare.distanceFare?.toFixed(2) || 0}
+                            {selectedRideDetails.fare.distanceFare?.toFixed(
+                              2,
+                            ) || 0}
                           </span>
                         </div>
                         {selectedRideDetails.fare.timeFare > 0 && (
@@ -673,7 +755,8 @@ const RideManagement = () => {
                             <span className="text-gray-600">Time Fare:</span>
                             <span className="font-medium flex items-center gap-1">
                               <FaRupeeSign size={12} />
-                              {selectedRideDetails.fare.timeFare?.toFixed(2) || 0}
+                              {selectedRideDetails.fare.timeFare?.toFixed(2) ||
+                                0}
                             </span>
                           </div>
                         )}
@@ -681,7 +764,8 @@ const RideManagement = () => {
                           <span className="font-semibold">Total Fare:</span>
                           <span className="font-bold text-lg text-green-600 flex items-center gap-1">
                             <FaRupeeSign size={14} />
-                            {selectedRideDetails.fare.totalFare?.toFixed(2) || 0}
+                            {selectedRideDetails.fare.totalFare?.toFixed(2) ||
+                              0}
                           </span>
                         </div>
                       </>
@@ -694,13 +778,17 @@ const RideManagement = () => {
                         </span>
                       </div>
                     )}
-                    
+
                     {selectedRideDetails.paymentStatus && (
                       <div className="flex justify-between text-sm mt-2">
                         <span className="text-gray-500">Payment Status:</span>
-                        <span className={`font-medium ${
-                          selectedRideDetails.paymentStatus === 'Paid' ? 'text-green-600' : 'text-yellow-600'
-                        }`}>
+                        <span
+                          className={`font-medium ${
+                            selectedRideDetails.paymentStatus === "Paid"
+                              ? "text-green-600"
+                              : "text-yellow-600"
+                          }`}
+                        >
                           {selectedRideDetails.paymentStatus}
                         </span>
                       </div>
@@ -718,14 +806,19 @@ const RideManagement = () => {
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Route ID:</span>
-                    <span className="font-mono text-xs">{selectedRideDetails.route || 'N/A'}</span>
+                    <span className="font-mono text-xs">
+                      {selectedRideDetails.route || "N/A"}
+                    </span>
                   </div>
-                  {selectedRideDetails.rejectedBy && selectedRideDetails.rejectedBy.length > 0 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-500">Rejected By:</span>
-                      <span className="font-medium">{selectedRideDetails.rejectedBy.length} driver(s)</span>
-                    </div>
-                  )}
+                  {selectedRideDetails.rejectedBy &&
+                    selectedRideDetails.rejectedBy.length > 0 && (
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-500">Rejected By:</span>
+                        <span className="font-medium">
+                          {selectedRideDetails.rejectedBy.length} driver(s)
+                        </span>
+                      </div>
+                    )}
                 </div>
               </div>
             </div>
@@ -735,10 +828,15 @@ const RideManagement = () => {
 
       {/* Rating Modal */}
       {showRatingModal && selectedRideForRating && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" style={{ backdropFilter: "blur(4px)" }}>
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+          style={{ backdropFilter: "blur(4px)" }}
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-fadeIn">
             <div className="border-b border-gray-200 px-6 py-5">
-              <h2 className="text-2xl font-bold text-gray-800 text-center">Rate Your Driver</h2>
+              <h2 className="text-2xl font-bold text-gray-800 text-center">
+                Rate Your Driver
+              </h2>
             </div>
 
             <div className="p-6">
@@ -746,14 +844,23 @@ const RideManagement = () => {
                 <div className="w-20 h-20 bg-gradient-to-r from-yellow-400 to-yellow-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
                   <MdStar className="text-white text-4xl" />
                 </div>
-                <p className="text-gray-700 font-medium">How was your ride experience?</p>
-                <p className="text-sm text-gray-500 mt-1">Ride #{selectedRideForRating._id?.slice(-8)}</p>
+                <p className="text-gray-700 font-medium">
+                  How was your ride experience?
+                </p>
+                <p className="text-sm text-gray-500 mt-1">
+                  Ride #{selectedRideForRating._id?.slice(-8)}
+                </p>
               </div>
 
               <div className="flex justify-center gap-2 mb-6">
-                {renderStars(ratingData.rating, true, (rating) => {
-                  setRatingData({ ...ratingData, rating });
-                }, setHoverRating)}
+                {renderStars(
+                  ratingData.rating,
+                  true,
+                  (rating) => {
+                    setRatingData({ ...ratingData, rating });
+                  },
+                  setHoverRating,
+                )}
               </div>
 
               <div className="mb-6">
@@ -762,7 +869,9 @@ const RideManagement = () => {
                 </label>
                 <textarea
                   value={ratingData.feedback}
-                  onChange={(e) => setRatingData({ ...ratingData, feedback: e.target.value })}
+                  onChange={(e) =>
+                    setRatingData({ ...ratingData, feedback: e.target.value })
+                  }
                   rows="4"
                   placeholder="Tell us about your experience with the driver..."
                   className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition-all resize-none"

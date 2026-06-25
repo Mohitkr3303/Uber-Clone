@@ -4,28 +4,33 @@ import DriverHome from './pages/DriverHome'
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import Register from './pages/Register'
 import Login from './pages/Login'
+import NavBar from './components/NavBar';
+import VehicleManagement from './pages/VehicleManagement';
+import DriverProfile from './pages/DriverProfile';
+import MyRide from './pages/MyRide';
 
 function App() {
 
-  const DriverID = JSON.parse(sessionStorage.getItem("driver"))?._id;
+  const Driver = JSON.parse(sessionStorage.getItem("driver"));
+  
   return (
     <>
-    {DriverID ? (
-    <BrowserRouter>
+    {Driver ? (
+    
+      <>
       {/* Navigation */}
-      <nav>
-        <Link to="/">Home</Link> |{" "}
-        <Link to="/login">Login</Link> |{" "}
-        <Link to="/register">Register</Link> |{" "}
-      </nav>
+     <NavBar/>
 
       {/* Routes */}
       <Routes>
         <Route path="/" element={<DriverHome />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/VehicleManagement" element={<VehicleManagement />} />
+        <Route path="/driverProfile" element={<DriverProfile />} />
+        <Route path="/myRide" element={<MyRide />} />
       </Routes>
-    </BrowserRouter>
+      </>
 
     ) : <Login/>
     }

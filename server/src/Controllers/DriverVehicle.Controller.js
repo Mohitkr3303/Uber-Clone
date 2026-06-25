@@ -17,9 +17,11 @@ export const addVehicleDetails = AsyncHandler(async (req, res) => {
   )
     throw new ApiError(400, "All Fields Are Required");
 
-  const findVehicle = await VehicleDetails.findOne(plateNumber);
+  const findVehicle = await VehicleDetails.findOne({
+    plateNumber,
+  });
 
-  if (!findVehicle) throw new ApiError(401, "Vehicle Already Existed");
+  if (findVehicle) throw new ApiError(409, "Vehicle Already Exists");
 
   const create_Vehicle_Details = await VehicleDetails.create({
     driver: driver._id,
@@ -52,9 +54,9 @@ export const getVehicleDetails = AsyncHandler(async (req, res) => {
 
   if (!driver) throw new ApiError(402, "Unauthorize Request");
 
-  const findUser = await VehicleDetails.findById(driver?._id);
+  const findUser = await VehicleDetails.findOne({ driver: driver?._id });
 
-  if (!findUser) throw new ApiError(400, "Vehicle is not register here");
+  if (!findUser) new ApiResponse(200, {}, "Vehicle is not register here");
 
   return res
     .status(200)
@@ -68,7 +70,7 @@ export const updateVehicleDetails = AsyncHandler(async (req, res) => {
 
   if (!driver) throw new ApiError(402, "Unauthorize Request");
 
-  const locationId = req?.params;
+  const { locationId } = req.params;
 
   const updateField = {};
 
@@ -84,15 +86,12 @@ export const updateVehicleDetails = AsyncHandler(async (req, res) => {
   if (color?.trim() !== "") {
     updateField.color = color;
   }
-  if (capacity?.trim() !== "") {
+  if (capacity !== "") {
     updateField.capacity = capacity;
   }
 
   const findUser = await VehicleDetails.findByIdAndUpdate(
-    {
-      _id: locationId,
-      driver: driver._id,
-    },
+    locationId,
     {
       $set: {
         updateField,
@@ -117,21 +116,21 @@ export const updateVehicleDetails = AsyncHandler(async (req, res) => {
 });
 
 export const deleteVehicle = AsyncHandler(async (req, res) => {
-  const driver = req?.driver;
+  const driver = req.driver;
 
-  if (!driver) throw new ApiError(402, "Unauthorize Request");
+  if (!driver) {
+    throw new ApiError(401, "Unauthorized Request");
+  }
 
-  const locationId = req?.params;
+  const { locationId } = req.params;
 
-  const findUser = await VehicleDetails.findByIdAndDelete({
-    _id: locationId,
-    driver: driver._id,
-  });
+  const findVehicle = await VehicleDetails.findByIdAndDelete(locationId);
 
-  if(!findUser) throw new ApiError(401,"Unable to Find Driver in Database");
-
+  if (!findVehicle) {
+    throw new ApiError(404, "Vehicle Not Found");
+  }
 
   return res
-  .status(200)
-  .json(new ApiResponse(200,{},"Delete Vehicle Delete Successfully"));
+    .status(200)
+    .json(new ApiResponse(200, {}, "Vehicle Deleted Successfully"));
 });

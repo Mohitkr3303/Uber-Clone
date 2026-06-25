@@ -2,14 +2,15 @@ import { useState } from "react";
 import axios from "axios";
 import { useDispatch } from "react-redux";
 import { setDriver } from "../redux/Slices/authSlice.js";
+import { useNavigate } from "react-router-dom";
 
 const Login = () => {
-
   const [formData, setFormData] = useState({
     driver_PhoneNumber: "",
     driver_Password: "",
   });
-  const dispatch = useDispatch()
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -33,31 +34,25 @@ const Login = () => {
         formData,
         {
           withCredentials: true,
-        }
+        },
       );
 
-      console.log(response.data);
-      if(response.data.statusCode === 200 && response.data.success === true){
-              // save in localStorage
-              sessionStorage.setItem(
-                "driver",
-                JSON.stringify(response.data.data))
-      
-                const Driver = sessionStorage.getItem("driver");
-      
-                console.log("Driver: ",Driver) 
-                dispatch(setDriver(Driver));
-      
-            }
+      console.log(response.data.statusCode);
+      if (response.data.statusCode == 200) {
+        // save in localStorage
+        sessionStorage.setItem("driver", JSON.stringify(response.data.data));
 
+        const Driver = sessionStorage.getItem("driver");
+        dispatch(setDriver(Driver));
+        
+      }
+      
       setMessage("Login Successful ✅");
+      window.location.href = "/";
     } catch (error) {
       console.log(error);
 
-      setMessage(
-        error.response?.data?.message ||
-          "Login Failed ❌"
-      );
+      setMessage(error.response?.data?.message || "Login Failed ❌");
     } finally {
       setLoading(false);
     }
@@ -69,9 +64,7 @@ const Login = () => {
         onSubmit={handleLogin}
         className="w-full max-w-sm bg-white p-6 rounded-xl shadow-md space-y-4"
       >
-        <h2 className="text-2xl font-bold text-center">
-          Driver Login
-        </h2>
+        <h2 className="text-2xl font-bold text-center">Driver Login</h2>
 
         <input
           type="text"
@@ -101,11 +94,7 @@ const Login = () => {
           {loading ? "Logging in..." : "Login"}
         </button>
 
-        {message && (
-          <p className="text-center text-sm">
-            {message}
-          </p>
-        )}
+        {message && <p className="text-center text-sm">{message}</p>}
       </form>
     </div>
   );

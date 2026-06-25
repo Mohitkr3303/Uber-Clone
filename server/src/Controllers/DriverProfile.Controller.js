@@ -5,6 +5,7 @@ import { AsyncHandler } from "../Utils/asyncHandler.js";
 import { uploadOnCloudinary } from "../Utils/CloudinaryUpload.js";
 
 export const getCurrentDriver = AsyncHandler(async (req, res) => {
+  if (!req?.driver) throw new ApiError(500, "Get Current Driver Error");
   return res
     .status(200)
     .json(new ApiResponse(200, req?.driver, "Get Current User"));
@@ -14,10 +15,9 @@ export const updateDriverDetails = AsyncHandler(async (req, res) => {
   const driver = req?.driver;
 
   if (!driver) throw new ApiError(402, "Unauthorize Request");
-  const { selfie } = req?.files;
+  const selfie = req.file?.path;
 
-  const { fullName, phoneNumber,email } = req.body;
-
+  const { fullName, phoneNumber, email } = req.body;
 
   const updatedDriverData = {};
 
@@ -32,16 +32,15 @@ export const updateDriverDetails = AsyncHandler(async (req, res) => {
     updatedDriverData.email = email;
   }
 
-  if (selfie?.[0]?.path) {
-    updatedDriverData.selfie = await uploadOnCloudinary(selfie?.[0]?.path);
+  if (selfie) {
+    const cloudinaryResponse = await uploadOnCloudinary(selfie);
+    updatedDriverData.selfie = cloudinaryResponse.secure_url;
   }
 
   const FindUser = await Driver.findByIdAndUpdate(
-    driver?._id,
+    driver._id,
     {
-      $set: {
-        updatedDriverData,
-      },
+      $set: updatedDriverData,
     },
     {
       new: true,

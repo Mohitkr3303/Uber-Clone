@@ -1,17 +1,23 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
+import axios from "axios";
 
 function NavBar() {
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const navigate = useNavigate()
 
   // Check if user is logged in (you can replace this with your actual auth logic)
   useEffect(() => {
-    const user = localStorage.getItem("customer");
-    setIsLoggedIn(!!user);
-  }, [location]);
+    const accessToken = cookieStore.get("accessToken");
+    if(accessToken){
+      setIsLoggedIn(true)
+    }else{
+      setIsLoggedIn(false)
+    }
+  }, []);
 
   // Handle scroll effect
   useEffect(() => {
@@ -23,6 +29,26 @@ function NavBar() {
   }, []);
 
   const isActive = (path) => location.pathname === path;
+
+  async function logout(){
+    try {
+      const response = await axios.post(
+  "http://localhost:8000/api/v1/Rider/logout",
+  {},
+  {
+    withCredentials: true,
+  }
+);
+
+if(response.data || response.data.statusCode === 200 || response.data.success === true){
+  navigate("/login")
+}
+
+      console.log("response.data.data: ",response.data);
+    } catch (error) {
+      console.log("Logout Error: ",error);
+    }
+  }
 
   return (
     <>
@@ -48,10 +74,12 @@ function NavBar() {
                 RideApp
               </span>
             </Link>
-
+            
             {/* Desktop Navigation */}
             <div className="hidden md:flex items-center space-x-1">
-              <Link
+              {isLoggedIn ? (
+                <>
+                <Link
                 to="/"
                 className={`px-4 py-2 rounded-lg transition-all duration-300 font-medium ${
                   isActive("/")
@@ -102,10 +130,29 @@ function NavBar() {
                 >
                  Ride Management
                 </Link>
-
-              {!isLoggedIn ? (
-                <>
+              
                   <Link
+                    to="/profile-settings"
+                    className={`px-4 py-2 rounded-lg transition-all duration-300 font-medium ${
+                      isActive("/profile-settings")
+                        ? "bg-blue-600 text-white shadow-md"
+                        : "text-gray-300 hover:text-white hover:bg-slate-800"
+                    }`}
+                  >
+                    Profile
+                  </Link>
+
+                  <button
+                  onClick={logout}
+                    className="ml-2 px-5 py-2 bg-linear-to-r from-red-600 to-red-500 text-white rounded-lg hover:from-red-700 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg font-medium"
+                  >
+                    Logout
+                  </button>
+              
+                </>
+              ) : (
+                <>
+                <Link
                     to="/login"
                     className={`px-4 py-2 rounded-lg transition-all duration-300 font-medium ${
                       isActive("/login")
@@ -123,31 +170,8 @@ function NavBar() {
                     Get Started
                   </Link>
                 </>
-              ) : (
-                <>
-                  <Link
-                    to="/profile-settings"
-                    className={`px-4 py-2 rounded-lg transition-all duration-300 font-medium ${
-                      isActive("/profile-settings")
-                        ? "bg-blue-600 text-white shadow-md"
-                        : "text-gray-300 hover:text-white hover:bg-slate-800"
-                    }`}
-                  >
-                    Profile
-                  </Link>
-
-                  <button
-                    onClick={() => {
-                      localStorage.removeItem("customer");
-                      setIsLoggedIn(false);
-                      window.location.href = "/";
-                    }}
-                    className="ml-2 px-5 py-2 bg-gradient-to-r from-red-600 to-red-500 text-white rounded-lg hover:from-red-700 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg font-medium"
-                  >
-                    Logout
-                  </button>
-                </>
               )}
+              
             </div>
 
             {/* Mobile menu button */}
@@ -186,46 +210,6 @@ function NavBar() {
             >
               Home
             </Link>
-
-            {!isLoggedIn ? (
-              <>
-                <Link
-                  to="/login"
-                  onClick={() => setIsMenuOpen(false)}
-                  className={`block px-4 py-3 rounded-lg transition-all duration-300 font-medium ${
-                    isActive("/login")
-                      ? "bg-blue-600 text-white"
-                      : "text-gray-300 hover:text-white hover:bg-slate-700"
-                  }`}
-                >
-                  Login
-                </Link>
-
-                <Link
-                  to="/register"
-                  onClick={() => setIsMenuOpen(false)}
-                  className="block px-4 py-3 rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 text-white hover:from-blue-700 hover:to-blue-600 transition-all duration-300 font-medium text-center"
-                >
-                  Get Started
-                </Link>
-                
-              </>
-            ) : (
-              <>
-
-                <button
-                  onClick={() => {
-                    localStorage.removeItem("customer");
-                    setIsLoggedIn(false);
-                    setIsMenuOpen(false);
-                    window.location.href = "/";
-                  }}
-                  className="w-full px-4 py-3 rounded-lg bg-gradient-to-r from-red-600 to-red-500 text-white hover:from-red-700 hover:to-red-600 transition-all duration-300 font-medium"
-                >
-                  Logout
-                </button>
-              </>
-            )}
           </div>
         </div>
       </nav>

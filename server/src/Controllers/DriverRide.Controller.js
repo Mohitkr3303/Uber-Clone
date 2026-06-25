@@ -100,18 +100,6 @@ export const rejectRide = AsyncHandler(async (req, res) => {
     .json(new ApiResponse(200, updatedRide, "Ride rejected, notifying other drivers"));
 });
 
-export const getAvailableRides = AsyncHandler(async (req, res) => {
-  const { driverId } = req.params;
-
-  const rides = await RideDetails.find({
-    status: "pending",
-    rejectedBy: { $nin: [driverId] } // exclude rides this driver rejected
-  });
-
-  return res
-    .status(200)
-    .json(new ApiResponse(200, rides, "Available rides fetched"));
-});
 
 export const startRide = AsyncHandler(async (req,res)=>{
 
@@ -270,24 +258,17 @@ export const getRideDetails = AsyncHandler(async(req,res)=>{
 
 });
 
-export const getEarningsSummary = AsyncHandler(async (req, res) => {
-  const { driverId } = req?.body;
+export const getAvailableRides = AsyncHandler(async (req, res) => {
+  const { driverId } = req.params;
 
-  if (!driverId) throw new ApiError(400, "Unable to get Driver ID");
-
-  const driver = await Driver.findById(driverId);
-
-  if (!driver) throw new ApiError(400, "Driver Not Found");
-
-  const ride = await RideDetails.find({
-    driver: driver._id,
+  const rides = await RideDetails.find({
+    status: "pending",
+    rejectedBy: { $nin: [driverId] } // exclude rides this driver rejected
   });
 
-  if (!ride) throw new ApiError(400, "Ride Not Found");
-
   return res
-  .status(200)
-  .json(new ApiResponse(200,ride,"Successfully Get Earning Summary"))
+    .status(200)
+    .json(new ApiResponse(200, rides, "Available rides fetched"));
 });
 
 export const rateUserByDriver = AsyncHandler(async (req, res) => {
@@ -339,4 +320,24 @@ export const rateUserByDriver = AsyncHandler(async (req, res) => {
       "User rated successfully"
     )
   );
+});
+
+export const getEarningsSummary = AsyncHandler(async (req, res) => {
+  const { driverId } = req?.body;
+
+  if (!driverId) throw new ApiError(400, "Unable to get Driver ID");
+
+  const driver = await Driver.findById(driverId);
+
+  if (!driver) throw new ApiError(400, "Driver Not Found");
+
+  const ride = await RideDetails.find({
+    driver: driver._id,
+  });
+
+  if (!ride) throw new ApiError(400, "Ride Not Found");
+
+  return res
+  .status(200)
+  .json(new ApiResponse(200,ride,"Successfully Get Earning Summary"))
 });

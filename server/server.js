@@ -13,7 +13,7 @@ const io = new Server(server, {
     origin: "*",
   },
 });
-
+ 
 // initialize io globally
 initializeSocket(io);
 
@@ -26,12 +26,6 @@ ConnectDB()
     console.log("ERR: ", error);
       throw error;
     })
- 
-    app.get("/",(req,res)=>{
-      res.sendFile("index.html")
-    }) 
-
-    
 
     server.listen(Port, () => {
       console.log(`Server listen on http://localhost:${Port}`);

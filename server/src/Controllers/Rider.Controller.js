@@ -202,7 +202,7 @@ export const cancelRide = AsyncHandler(async (req, res) => {
     const driver = await Driver.findById(updatedRide.driver);
 
     if (driver?.socketId) {
-      io.to(driver.socketId).emit("rideCancelled", {
+      io.to(driver.socketId).emit("ride:cancelled", {
         rideId: updatedRide._id,
       });
     }
@@ -264,7 +264,7 @@ export const getRideDetails = AsyncHandler(async (req, res) => {
   const findDetails = await RideDetails.find({
     user: getUser,
     route: locationId,
-  });
+  }).populate("driver");
 
   if (!findDetails) throw new ApiError(400, "Can't find User in Database");
 

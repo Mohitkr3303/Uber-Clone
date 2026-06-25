@@ -7,6 +7,9 @@ import jwt from "jsonwebtoken";
 export const verifyJWT = AsyncHandler(async (req,_,next)=>{
     try {
         const getAccessToken = req.cookies?.accessToken || req.header("Authorization")?.replace("Bearer ","")
+         console.log("Cookie Header:", req.headers.cookie);
+         console.log("cookies: ",req.cookies)
+         console.log("getCustomerAccessToken: ",getAccessToken)
     
         if(!getAccessToken) throw new ApiError(401,"Unauthorized Request");
     

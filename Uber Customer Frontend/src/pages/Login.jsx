@@ -2,6 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 import { setCustomer } from "../redux/Slices/authSlice";
 import { useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
 
 const Login = () => {
   const [formData, setFormData] = useState({
@@ -10,8 +11,9 @@ const Login = () => {
     password: "",
   });
 
-  const dispatch = useDispatch()
-  
+  const navigate = useNavigate();
+
+  const dispatch = useDispatch();
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -35,23 +37,19 @@ const Login = () => {
         formData,
         {
           withCredentials: true,
-        }
+        },
       );
 
       console.log(response.data);
-      if(response.data.statusCode === 200 && response.data.success === true){
-        // save in localStorage
+      if (response.data.statusCode === 200 && response.data.success === true) {
+        dispatch(setCustomer(response.data.data.user));
+
         sessionStorage.setItem(
           "customer",
-          JSON.stringify(response.data.data.user))
-
-          const Customer = sessionStorage.getItem("customer");
-
-          console.log("Customer: ",Customer)
-          dispatch(setCustomer(Customer));
-
+          JSON.stringify(response.data?.data?.user),
+        );
+        window.location.href = "/";
       }
-      
 
       setMessage("Login Successful ✅");
 
@@ -60,15 +58,10 @@ const Login = () => {
         phoneNumber: "",
         password: "",
       });
-
-      // navigate("/home");
     } catch (error) {
       console.log(error);
 
-      setMessage(
-        error.response?.data?.message ||
-          "Login Failed ❌"
-      );
+      setMessage(error.response?.data?.message || "Login Failed ❌");
     } finally {
       setLoading(false);
     }
@@ -80,9 +73,7 @@ const Login = () => {
         onSubmit={handleLogin}
         className="w-full max-w-sm bg-white border border-gray-200 rounded-xl shadow-md p-6 flex flex-col gap-4"
       >
-        <h2 className="text-2xl font-semibold text-center">
-          Login User
-        </h2>
+        <h2 className="text-2xl font-semibold text-center">Login User</h2>
 
         <input
           type="email"
@@ -121,9 +112,7 @@ const Login = () => {
         </button>
 
         {message && (
-          <p className="text-center text-sm text-gray-700">
-            {message}
-          </p>
+          <p className="text-center text-sm text-gray-700">{message}</p>
         )}
       </form>
     </div>

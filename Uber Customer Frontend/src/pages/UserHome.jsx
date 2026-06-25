@@ -2,13 +2,21 @@ import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import { socket } from "../socket/socket.js";
 import MapComponent from "../components/MapComponent.jsx";
-import { FaMapPin, FaFlagCheckered, FaMotorcycle, FaUser, FaClock, FaWallet } from "react-icons/fa";
+import {
+  FaMapPin,
+  FaFlagCheckered,
+  FaMotorcycle,
+  FaUser,
+  FaClock,
+  FaWallet,
+} from "react-icons/fa";
 import { MdLocationOn, MdMyLocation } from "react-icons/md";
 import { GiSteeringWheel } from "react-icons/gi";
 import { cancelRideAPI } from "../service/rideApi.js";
+import { useDispatch, useSelector } from "react-redux";
 
 function UserHome() {
-  const CustomerID = JSON.parse(sessionStorage.getItem("customer"))?._id;
+  //const CustomerID = JSON.parse(sessionStorage.getItem("customer"))?._id;
   const [pickup, setPickup] = useState(null);
   const [destination, setDestination] = useState(null);
   const [driverLocation, setDriverLocation] = useState(null);
@@ -20,16 +28,20 @@ function UserHome() {
   const [showDestinationMap, setShowDestinationMap] = useState(false);
   const [pickupAddress, setPickupAddress] = useState("");
   const [destinationAddress, setDestinationAddress] = useState("");
-  const [driverInfo,setDriverInfo] = useState(null)
+  const [driverInfo, setDriverInfo] = useState(null);
+  const [Msg, setMsg] = useState(null);
   const mapRef = useRef(null);
+  const CustomerID = useSelector((state) => state.auth.customer?._id);
 
   // Get address from coordinates using reverse geocoding
   const getAddressFromCoords = async (lat, lng) => {
     try {
       const response = await axios.get(
-        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
       );
-      return response.data.display_name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      return (
+        response.data.display_name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`
+      );
     } catch (error) {
       console.error("Error getting address:", error);
       return `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
@@ -39,28 +51,30 @@ function UserHome() {
   // Calculate estimated fare
   const calculateFare = (pickupCoords, destCoords) => {
     if (!pickupCoords || !destCoords) return null;
-    
+
     // Simple distance calculation (Haversine formula)
     const R = 6371; // Earth's radius in km
-    const dLat = (destCoords[0] - pickupCoords[0]) * Math.PI / 180;
-    const dLon = (destCoords[1] - pickupCoords[1]) * Math.PI / 180;
-    const a = 
-      Math.sin(dLat/2) * Math.sin(dLat/2) +
-      Math.cos(pickupCoords[0] * Math.PI / 180) * Math.cos(destCoords[0] * Math.PI / 180) *
-      Math.sin(dLon/2) * Math.sin(dLon/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    const dLat = ((destCoords[0] - pickupCoords[0]) * Math.PI) / 180;
+    const dLon = ((destCoords[1] - pickupCoords[1]) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((pickupCoords[0] * Math.PI) / 180) *
+        Math.cos((destCoords[0] * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     const distance = R * c;
-    
+
     // Fare calculation: base fare + per km rate
     const baseFare = 50;
     const perKmRate = 15;
-    const totalFare = baseFare + (distance * perKmRate);
-    
+    const totalFare = baseFare + distance * perKmRate;
+
     return {
       distance: distance.toFixed(2),
       fare: Math.round(totalFare),
       baseFare,
-      perKmRate
+      perKmRate,
     };
   };
 
@@ -74,7 +88,9 @@ function UserHome() {
   // Update address when destination changes
   useEffect(() => {
     if (destination) {
-      getAddressFromCoords(destination[0], destination[1]).then(setDestinationAddress);
+      getAddressFromCoords(destination[0], destination[1]).then(
+        setDestinationAddress,
+      );
     }
   }, [destination]);
 
@@ -130,15 +146,18 @@ function UserHome() {
           headers: {
             "Content-Type": "application/json",
           },
-        }
+        },
       );
-      
+
       setRideDetails(response.data.data);
       console.log(response.data);
     } catch (error) {
       console.log(error.response?.data || error.message);
       setRideStatus("Booking Failed");
-      alert(error.response?.data?.message || "Failed to book ride. Please try again.");
+      alert(
+        error.response?.data?.message ||
+          "Failed to book ride. Please try again.",
+      );
       setTimeout(() => {
         setRideStatus("Idle");
       }, 3000);
@@ -149,19 +168,20 @@ function UserHome() {
 
   // Cancel Ride
   const cancelRide = async () => {
+    console.log("Testing ID: ", rideDetails);
     try {
-      const response = await cancelRideAPI(rideDetails?.RideDetailsData?._id)
-    
-    if (response.data) {
-      setRideStatus("Ride Cancelled");
-      setDriverLocation(null);
-      setRideDetails(null);
-      setTimeout(() => {
-        setRideStatus("Idle");
-      }, 2000);
-    }
+      const response = await cancelRideAPI(rideDetails?._id);
+
+      if (response.data) {
+        setRideStatus("Ride Cancelled");
+        setDriverLocation(null);
+        setRideDetails(null);
+        setTimeout(() => {
+          setRideStatus("Idle");
+        }, 2000);
+      }
     } catch (error) {
-      console.log("Error on Cancel Ride: ",error);
+      console.log("Error on Cancel Ride: ", error);
     }
   };
 
@@ -171,6 +191,9 @@ function UserHome() {
       setRideStatus("Driver Assigned");
       setRideDetails(ride);
       alert(`Driver ${ride.driver?.name || "has accepted"} your ride!`);
+      socket.emit("join:ride", {
+        rideId: ride._id,
+      });
     });
 
     socket.on("driver:liveLocation", (location) => {
@@ -182,8 +205,12 @@ function UserHome() {
       alert("Your ride has started! Enjoy your journey.");
     });
 
+    socket.on("chat:message", (data) => {
+      console.log(data);
+    });
+
     socket.on("rideCancelled", (data) => {
-      console.log("Cancel Ride Data: ",data);
+      console.log("Cancel Ride Data: ", data);
       setRideStatus("Ride Cancelled");
       alert("Your ride has Cancel! Enjoy your Freedom.");
     });
@@ -210,7 +237,7 @@ function UserHome() {
 
   // Get status color
   const getStatusColor = () => {
-    switch(rideStatus) {
+    switch (rideStatus) {
       case "Searching for nearby drivers...":
         return "text-yellow-600";
       case "Driver Assigned":
@@ -226,9 +253,19 @@ function UserHome() {
     }
   };
 
+  async function sendMsg() {
+    if (rideDetails) {
+      socket.emit("chat:message", {
+        rideId: rideDetails._id,
+        sender: "user",
+        message: Msg,
+      });
+    }
+  }
+
   // Get status icon
   const getStatusIcon = () => {
-    switch(rideStatus) {
+    switch (rideStatus) {
       case "Searching for nearby drivers...":
         return <FaClock className="animate-spin" />;
       case "Driver Assigned":
@@ -265,7 +302,8 @@ function UserHome() {
                 <div>
                   <p className="text-sm text-gray-500">Welcome back</p>
                   <p className="font-semibold text-gray-800">
-                    {JSON.parse(localStorage.getItem("customer"))?.fullName || "Customer"}
+                    {JSON.parse(localStorage.getItem("customer"))?.fullName ||
+                      "Customer"}
                   </p>
                 </div>
               </div>
@@ -281,7 +319,9 @@ function UserHome() {
               <div className="p-6">
                 {pickupAddress && (
                   <div className="mb-4 p-3 bg-green-50 rounded-lg">
-                    <p className="text-sm text-gray-600 mb-1">Selected Address:</p>
+                    <p className="text-sm text-gray-600 mb-1">
+                      Selected Address:
+                    </p>
                     <p className="text-gray-800 font-medium">{pickupAddress}</p>
                   </div>
                 )}
@@ -317,8 +357,12 @@ function UserHome() {
               <div className="p-6">
                 {destinationAddress && (
                   <div className="mb-4 p-3 bg-red-50 rounded-lg">
-                    <p className="text-sm text-gray-600 mb-1">Selected Address:</p>
-                    <p className="text-gray-800 font-medium">{destinationAddress}</p>
+                    <p className="text-sm text-gray-600 mb-1">
+                      Selected Address:
+                    </p>
+                    <p className="text-gray-800 font-medium">
+                      {destinationAddress}
+                    </p>
                   </div>
                 )}
                 <button
@@ -354,7 +398,10 @@ function UserHome() {
                 </div>
                 <div className="text-sm opacity-90 space-y-1">
                   <p>Distance: {estimatedFare.distance} km</p>
-                  <p>Base fare: ₹{estimatedFare.baseFare} + ₹{estimatedFare.perKmRate}/km</p>
+                  <p>
+                    Base fare: ₹{estimatedFare.baseFare} + ₹
+                    {estimatedFare.perKmRate}/km
+                  </p>
                 </div>
               </div>
             )}
@@ -367,9 +414,25 @@ function UserHome() {
             >
               {isBooking ? (
                 <span className="flex items-center justify-center gap-2">
-                  <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  <svg
+                    className="animate-spin h-5 w-5"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
                   </svg>
                   Booking...
                 </span>
@@ -379,7 +442,8 @@ function UserHome() {
             </button>
 
             {/* Cancel Ride Button */}
-            {(rideStatus === "Driver Assigned" || rideStatus === "Searching for nearby drivers...") && (
+            {(rideStatus === "Driver Assigned" ||
+              rideStatus === "Searching for nearby drivers...") && (
               <button
                 onClick={cancelRide}
                 className="w-full bg-red-600 text-white py-3 rounded-xl font-semibold hover:bg-red-700 transition-all duration-200"
@@ -400,33 +464,48 @@ function UserHome() {
                   <span className="font-medium">{rideStatus}</span>
                 </div>
               </div>
-              
+
               {rideStatus !== "Idle" && (
                 <div className="mt-4 pt-4 border-t border-gray-200">
                   <div className="relative">
                     <div className="flex justify-between">
                       <div className="text-center">
-                        <div className={`w-3 h-3 rounded-full ${rideStatus !== "Idle" ? "bg-green-500" : "bg-gray-300"} mx-auto mb-2`}></div>
+                        <div
+                          className={`w-3 h-3 rounded-full ${rideStatus !== "Idle" ? "bg-green-500" : "bg-gray-300"} mx-auto mb-2`}
+                        ></div>
                         <p className="text-xs text-gray-600">Requested</p>
                       </div>
                       <div className="text-center">
-                        <div className={`w-3 h-3 rounded-full ${rideStatus === "Driver Assigned" || rideStatus === "Ride Started" || rideStatus === "Ride Completed" ? "bg-blue-500" : "bg-gray-300"} mx-auto mb-2`}></div>
+                        <div
+                          className={`w-3 h-3 rounded-full ${rideStatus === "Driver Assigned" || rideStatus === "Ride Started" || rideStatus === "Ride Completed" ? "bg-blue-500" : "bg-gray-300"} mx-auto mb-2`}
+                        ></div>
                         <p className="text-xs text-gray-600">Assigned</p>
                       </div>
                       <div className="text-center">
-                        <div className={`w-3 h-3 rounded-full ${rideStatus === "Ride Started" || rideStatus === "Ride Completed" ? "bg-purple-500" : "bg-gray-300"} mx-auto mb-2`}></div>
+                        <div
+                          className={`w-3 h-3 rounded-full ${rideStatus === "Ride Started" || rideStatus === "Ride Completed" ? "bg-purple-500" : "bg-gray-300"} mx-auto mb-2`}
+                        ></div>
                         <p className="text-xs text-gray-600">Started</p>
                       </div>
                       <div className="text-center">
-                        <div className={`w-3 h-3 rounded-full ${rideStatus === "Ride Completed" ? "bg-green-500" : "bg-gray-300"} mx-auto mb-2`}></div>
+                        <div
+                          className={`w-3 h-3 rounded-full ${rideStatus === "Ride Completed" ? "bg-green-500" : "bg-gray-300"} mx-auto mb-2`}
+                        ></div>
                         <p className="text-xs text-gray-600">Completed</p>
                       </div>
                     </div>
                     <div className="absolute top-1 left-0 w-full h-0.5 bg-gray-200 -z-10"></div>
-                    <div 
+                    <div
                       className="absolute top-1 left-0 h-0.5 bg-gradient-to-r from-green-500 via-blue-500 to-purple-500 transition-all duration-500 -z-10"
                       style={{
-                        width: rideStatus === "Driver Assigned" ? "33%" : rideStatus === "Ride Started" ? "66%" : rideStatus === "Ride Completed" ? "100%" : "0%"
+                        width:
+                          rideStatus === "Driver Assigned"
+                            ? "33%"
+                            : rideStatus === "Ride Started"
+                              ? "66%"
+                              : rideStatus === "Ride Completed"
+                                ? "100%"
+                                : "0%",
                       }}
                     ></div>
                   </div>
@@ -457,16 +536,51 @@ function UserHome() {
             {/* Ride Details */}
             {driverLocation && (
               <div className="bg-white rounded-2xl shadow-lg p-6">
-                <h3 className="font-semibold text-gray-800 mb-4">Ride Details</h3>
+                <h3 className="font-semibold text-gray-800 mb-4">
+                  Ride Details
+                </h3>
+                <div className="flex flex-col justify-center items-start">
+                  <label htmlFor="message">Message:</label>
+                  <div className="flex flex-col items-start">
+                    <textarea
+                      onChange={(e) => setMsg(e.target.value)}
+                      className="border border-gray-200 outline-none w-full"
+                      name=""
+                      id=""
+                      cols="80"
+                      rows="5"
+                    ></textarea>
+                    <button
+                      onClick={sendMsg}
+                      className="bg-blue-400 text-white rounded w-20 h-10"
+                    >
+                      Send
+                    </button>
+                  </div>
+                </div>
                 <div className="flex justify-between items-center">
                   <div className="space-y-2 text-sm">
-                  <p><strong>Driver:</strong> {driverLocation.driverDetails?.fullName || "Assigning..."}</p>
-                  <p><strong>Ride OTP:</strong> {driverLocation.ride?.rideOTP || "Loading..."}</p>
-                  <p><strong>Plate Number:</strong> {driverLocation.driverDetails?.vehicleNumber || "Loading..."}</p>
-                </div>
-                <div>
-                  <img className="w-30 h-30 object-fill rounded-full border" src={driverLocation.driverDetails?.selfie || null} alt="" />
-                </div>
+                    <p>
+                      <strong>Driver:</strong>{" "}
+                      {driverLocation.driverDetails?.fullName || "Assigning..."}
+                    </p>
+                    <p>
+                      <strong>Ride OTP:</strong>{" "}
+                      {driverLocation.ride?.rideOTP || "Loading..."}
+                    </p>
+                    <p>
+                      <strong>Plate Number:</strong>{" "}
+                      {driverLocation.driverDetails?.vehicleNumber ||
+                        "Loading..."}
+                    </p>
+                  </div>
+                  <div>
+                    <img
+                      className="w-30 h-30 object-fill rounded-full border"
+                      src={driverLocation.driverDetails?.selfie || null}
+                      alt=""
+                    />
+                  </div>
                 </div>
               </div>
             )}

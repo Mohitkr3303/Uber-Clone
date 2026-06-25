@@ -14,7 +14,7 @@ router.route("/login").post(loginUser);
 
 // Secure Routes
 router.route("/logout").post(verifyJWT,logOutUser);
-router.route("/refresh-token").post(refreshAccessToken);
+router.route("/refresh-token").get(refreshAccessToken);
 
 // Location Page
 router.route("/saved-address").post(verifyJWT,addSavedLocation);
