@@ -16,7 +16,7 @@ import { cancelRideAPI } from "../service/rideApi.js";
 import { useDispatch, useSelector } from "react-redux";
 
 function UserHome() {
-  //const CustomerID = JSON.parse(sessionStorage.getItem("customer"))?._id;
+  const CustomerID = JSON.parse(sessionStorage.getItem("customer"))?._id;
   const [pickup, setPickup] = useState(null);
   const [destination, setDestination] = useState(null);
   const [driverLocation, setDriverLocation] = useState(null);
@@ -31,7 +31,7 @@ function UserHome() {
   const [driverInfo, setDriverInfo] = useState(null);
   const [Msg, setMsg] = useState(null);
   const mapRef = useRef(null);
-  const CustomerID = useSelector((state) => state.auth.customer?._id);
+  //const CustomerID = useSelector((state) => state.auth.customer?._id);
 
   // Get address from coordinates using reverse geocoding
   const getAddressFromCoords = async (lat, lng) => {

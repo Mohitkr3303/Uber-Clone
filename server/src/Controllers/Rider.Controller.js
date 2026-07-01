@@ -12,17 +12,16 @@ import { getIO } from "../Sockets/socket.js";
 import { Driver } from "../Models/driver.model.js";
 
 export const requestRide = AsyncHandler(async (req, res) => {
-  console.log("Controller Hit");
 
   const getUser = req.user?._id;
 
   if (!getUser) throw new ApiError(400, "User is Unauthorized");
 
-  console.log("User Found:", getUser);
+  const findUser = await User.findById(getUser);
+
+  if (!findUser) throw new ApiError(400, "Unable to Find User In Database");
 
   const { pickup, destination } = req.body;
-
-  console.log("Route Data Received");
 
   const routeData = {
     user: getUser,
@@ -49,8 +48,6 @@ export const requestRide = AsyncHandler(async (req, res) => {
   };
 
   const savedRoute = await RiderRequest.create(routeData);
-
-  console.log("Saved Route:", savedRoute?._id);
 
   if (!savedRoute) {
     throw new ApiError(400, "Unable to store Request Data");
@@ -90,8 +87,11 @@ export const requestRide = AsyncHandler(async (req, res) => {
 
   const rideOTP = generateOTP();
 
+  console.log("Checking Is There is A User socketID: ",findUser?.socketId);
+
   const RideDetailsData = await RideDetails.create({
     user: getUser,
+    userSocketId: findUser?.socketId,
     route: savedRoute._id,
     fare: {
       baseFare: 50,
@@ -103,10 +103,8 @@ export const requestRide = AsyncHandler(async (req, res) => {
     status: "searching",
   });
 
-  // console.log("Ride Details Created:", RideDetailsData?._id);
 
   const allDrivers = await Driver.find();
-  // console.log(allDrivers);
 
   const pickupLongitude = pickup.lng;
   const pickupLatitude = pickup.lat;
@@ -128,8 +126,6 @@ export const requestRide = AsyncHandler(async (req, res) => {
       },
     },
   });
-
-  console.log("Nearby Drivers:", nearbyDrivers.length);
 
   const io = getIO();
 

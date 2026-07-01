@@ -16,12 +16,12 @@ export const acceptRide = AsyncHandler(async (req, res) => {
   // Verify driver exists and is available
   const driver = await Driver.findById(driverId);
   if (!driver) throw new ApiError(404, "Driver not found");
-  if (driver.isOnRide) throw new ApiError(400, "Driver is already on a ride");
+  //if (driver.isOnRide) throw new ApiError(400, "Driver is already on a ride");
 
   // Verify ride is still pending
   const ride = await RideDetails.findById(rideId);
   if (!ride) throw new ApiError(404, "Ride not found");
-  if (ride.status !== "pending")
+  if (ride.status == "pending")
     throw new ApiError(400, `Ride is already ${ride.status}`);
 
   const updatedRide = await RideDetails.findByIdAndUpdate(
@@ -30,19 +30,17 @@ export const acceptRide = AsyncHandler(async (req, res) => {
       $set: {
         driver: driverId,
         status: "accepted",
+        driverSocketId: driver?.socketId
       },
     },
     { new: true },
-  ).populate("driver"); // optional: return driver details
+  )
+  .select("-rideOTP -rejectedBy")
+  // .populate("driver")
 
   driver.isOnRide = true
 
   await driver.save({validateBeforeSave: false});
-
-  const io = getIO()
-
-  io.to(driver.socketId).emit("ride:accepted")
-
 
   return res
     .status(200)

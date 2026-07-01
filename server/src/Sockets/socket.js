@@ -39,16 +39,16 @@ export const initializeSocket = (server) => {
 
     // Driver Accept
     socket.on("driver:accept", async (data) => {
-    const accept = await RideDetails.findByIdAndUpdate(
-  data.rideId,
-  {
-    driver: data.driverId,
-    status: "accepted",
-  },
-  { new: true }
-).populate("user");
-      
-      console.log("socket ID: ",accept.user.socketId);
+      const accept = await RideDetails.findByIdAndUpdate(
+        data.rideId,
+        {
+          driver: data.driverId,
+          status: "accepted",
+        },
+        { new: true },
+      ).populate("user");
+
+      console.log("socket ID: ", accept.user.socketId);
 
       io.to(accept.user.socketId).emit("ride:accepted", accept);
     });
@@ -58,7 +58,7 @@ export const initializeSocket = (server) => {
       console.log("data.driverId: ", data);
 
       await RideDetails.findByIdAndUpdate(data.rideId, {
-        rejectedBy: [data.DriverID], 
+        rejectedBy: [data.DriverID],
       });
     });
 
@@ -87,7 +87,7 @@ export const initializeSocket = (server) => {
       });
     });
     // Live Location
-    socket.on("driver:location", async (data) => { 
+    socket.on("driver:location", async (data) => {
       const { rideId, lat, lng, DriverID } = data;
 
       console.log("LOCATION RECEIVED", data);

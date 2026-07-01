@@ -11,11 +11,19 @@ const rideDetailSchema = new Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: "Driver",
   },
+  driverSocketId: {
+    type: String,
+    default: null
+  },
+  userSocketId: {
+    type: String,
+    default: null
+  },
 
   route: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "RiderRequest",
-    required: true,
+    required: true
   },
 
    fare: {

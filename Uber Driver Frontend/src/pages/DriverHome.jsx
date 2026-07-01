@@ -27,6 +27,16 @@ import {
   RefreshCwIcon,
 } from "lucide-react";
 import axios from "axios";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  Polyline,
+} from "react-leaflet";
+
+import L from "leaflet";
+import { ChangeMapView } from "../components/ChangeMapView";
 
 function DriverHome() {
   const DriverID = JSON.parse(sessionStorage.getItem("driver"))._id;
@@ -56,6 +66,21 @@ function DriverHome() {
   const locationWatchRef = useRef(null);
   const startTimeRef = useRef(null);
   const previousLocationRef = useRef(null);
+  const currentRideRef = useRef(null);
+  const trackingActiveRef = useRef(false);
+  const [pickup, setPickup] = useState(null);
+  const [destination, setDestination] = useState(null);
+
+  delete L.Icon.Default.prototype._getIconUrl;
+
+  L.Icon.Default.mergeOptions({
+    iconRetinaUrl:
+      "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+    iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+    shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+  });
+
+  const pathCoordinates = ridePath.map((point) => [point.lat, point.lng]);
 
   const driverData = JSON.parse(sessionStorage.getItem("driver") || "{}");
 
@@ -73,6 +98,11 @@ function DriverHome() {
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
   }
+
+  useEffect(() => {
+    currentRideRef.current = currentRide;
+    trackingActiveRef.current = trackingActive;
+  }, [currentRide, trackingActive]);
 
   // API Calls
   const fetchAvailableRides = async () => {
@@ -148,55 +178,63 @@ function DriverHome() {
   // Socket event handlers
   useEffect(() => {
     // Start watching location
-    if (navigator.geolocation) {
-      locationWatchRef.current = navigator.geolocation.watchPosition(
-        (position) => {
-          const coords = {
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-            accuracy: position.coords.accuracy,
-            speed: position.coords.speed,
-            timestamp: position.timestamp,
-          };
-          setLiveLocation(coords);
-          setAccuracy(position.coords.accuracy);
-          setSpeed(position.coords.speed || 0);
+    locationWatchRef.current = navigator.geolocation.watchPosition(
+      (position) => {
+        const coords = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          speed: position.coords.speed,
+          timestamp: position.timestamp,
+        };
 
-          if (previousLocationRef.current) {
-            const dist = calculateDistance(
-              previousLocationRef.current.lat,
-              previousLocationRef.current.lng,
-              coords.lat,
-              coords.lng,
-            );
-            if (dist > 0.001) {
-              setDistanceTraveled((prev) => prev + dist);
-              setRidePath((prev) => [...prev, coords]);
+        setLiveLocation(coords);
+        setAccuracy(position.coords.accuracy);
+        setSpeed(position.coords.speed || 0);
 
-              if (currentRide && trackingActive) {
-                socket.emit("driver:location", {
-                  lng: coords.lng,
-                  lat: coords.lat,
-                  rideId: currentRide._id,
-                  DriverID,
-                  speed: coords.speed || 0,
-                  accuracy: position.coords.accuracy,
-                });
-              }
-            }
+        if (previousLocationRef.current) {
+          const dist = calculateDistance(
+            previousLocationRef.current.lat,
+            previousLocationRef.current.lng,
+            coords.lat,
+            coords.lng,
+          );
+
+          if (dist > 0.001) {
+            setDistanceTraveled((prev) => prev + dist);
+            setRidePath((prev) => [...prev, coords]);
           }
-          previousLocationRef.current = coords;
-        },
-        (error) => {
-          console.error("Error watching location:", error);
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 5000,
-          maximumAge: 0,
-        },
-      );
-    }
+        }
+
+        previousLocationRef.current = coords;
+
+        // ALWAYS CHECK THE REFS
+        if (currentRideRef.current && trackingActiveRef.current) {
+          console.log("Sending Location", {
+            rideId: currentRideRef.current._id,
+            lat: coords.lat,
+            lng: coords.lng,
+          });
+
+          socket.emit("driver:location", {
+            rideId: currentRideRef.current._id,
+            DriverID,
+            lat: coords.lat,
+            lng: coords.lng,
+            speed: coords.speed || 0,
+            accuracy: coords.accuracy,
+          });
+        }
+      },
+      (error) => {
+        console.log(error);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 5000,
+        maximumAge: 0,
+      },
+    );
 
     socket.on("connect", () => {
       console.log("Socket Connected:", socket.id);
@@ -288,8 +326,21 @@ function DriverHome() {
           withCredentials: true,
         },
       );
+
+      const ride = response.data.data;
+
+      setCurrentRide(ride);
+
+      setPickup([ride.pickup.lat, ride.pickup.lng]);
+
+      setDestination([ride.destination.lat, ride.destination.lng]);
+
+      setTrackingActive(true);
+      setRideStatus("accepted");
+
+      setRideData(null);
     } catch (error) {
-      console.log("Ride Accept Error: ", error);
+      console.log(error);
     }
   }
 
@@ -363,6 +414,8 @@ function DriverHome() {
       setDistanceTraveled(0);
       setDuration(0);
       setCurrentRide(null);
+      setPickup(null);
+      setDestination(null);
       fetchAvailableRides();
     }
   }
@@ -806,6 +859,58 @@ function DriverHome() {
                     </button>
                   )}
                 </div>
+              </div>
+            )}
+
+            {liveLocation && (
+              <div className="bg-white rounded-3xl shadow-xl p-5">
+                <h2 className="text-xl font-bold mb-4">Driver Live Tracking</h2>
+
+                <MapContainer
+                  center={
+                    pickup
+                      ? pickup
+                      : liveLocation
+                        ? [liveLocation.lat, liveLocation.lng]
+                        : [28.6139, 77.209]
+                  }
+                  zoom={17}
+                  style={{
+                    height: "450px",
+                    width: "100%",
+                    borderRadius: "20px",
+                  }}
+                >
+                  <TileLayer
+                    attribution="OpenStreetMap"
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
+                  {pickup && (
+                    <Marker position={pickup}>
+                      <Popup>Pickup</Popup>
+                    </Marker>
+                  )}
+
+                  {destination && (
+                    <Marker position={destination}>
+                      <Popup>Destination</Popup>
+                    </Marker>
+                  )}
+
+                  <Marker position={[liveLocation.lat, liveLocation.lng]}>
+                    <Popup>Driver Current Location</Popup>
+                  </Marker>
+
+                  <ChangeMapView
+                    center={
+                      pickup ? pickup : [liveLocation.lat, liveLocation.lng]
+                    }
+                  />
+
+                  {pickup && destination && (
+                    <Polyline positions={[pickup, destination]} color="red" />
+                  )}
+                </MapContainer>
               </div>
             )}
 
