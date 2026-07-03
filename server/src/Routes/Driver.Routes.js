@@ -15,11 +15,13 @@ import {
 } from "../Controllers/DriverVehicle.Controller.js";
 import {
     acceptRide,
+  cancelRideByDriver,
   endRide,
   getAvailableRides,
   getDriverRideHistory,
   getEarningsSummary,
   getRideDetails,
+  rateDriverByUser,
   rejectRide,
   startRide,
 } from "../Controllers/DriverRide.Controller.js";
@@ -101,6 +103,7 @@ router.route("/acceptRide").post(driverVerifyJWT,acceptRide);
 router.route("/startRide").post(driverVerifyJWT,startRide);
 router.route("/endRide").post(driverVerifyJWT,endRide);
 router.route("/rejectRide").post(driverVerifyJWT,rejectRide);
+router.route("/cancelRide").post(driverVerifyJWT,cancelRideByDriver);
 
 
 // Driver Ride Feature
@@ -108,6 +111,7 @@ router.route("/earnings").post(driverVerifyJWT, getEarningsSummary);
 router.route("/ride-history").post(driverVerifyJWT, getDriverRideHistory);
 router.route("/availableRides").get(driverVerifyJWT, getAvailableRides);
 router.route("/rideDetails").post(driverVerifyJWT, getRideDetails);
+router.route("/rate-user/:rideId").patch(driverVerifyJWT, rateDriverByUser);
 
 // Vehicle Management
 router.route("/vehicle").get(driverVerifyJWT, getVehicleDetails);

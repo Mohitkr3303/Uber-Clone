@@ -31,6 +31,7 @@ function UserHome() {
   const [driverInfo, setDriverInfo] = useState(null);
   const [Msg, setMsg] = useState(null);
   const mapRef = useRef(null);
+  const [chatMessages, setChatMessages] = useState([]);
   //const CustomerID = useSelector((state) => state.auth.customer?._id);
 
   // Get address from coordinates using reverse geocoding
@@ -190,7 +191,7 @@ function UserHome() {
     socket.on("ride:accepted", (ride) => {
       setRideStatus("Driver Assigned");
       setRideDetails(ride);
-      alert(`Driver ${ride.driver?.name || "has accepted"} your ride!`);
+      alert(`Driver ${ride.driver?.fullName || "has accepted"} your ride!`);
       socket.emit("join:ride", {
         rideId: ride._id,
       });
@@ -200,19 +201,30 @@ function UserHome() {
       setDriverLocation(location);
     });
 
+    socket.on("no_drivers_available", () => {
+      setRideStatus("No Drivers Available");
+      setRideDetails(null);
+      alert("No drivers are available right now. Please try again later.");
+      setTimeout(() => setRideStatus("Idle"), 3000);
+    });
+
     socket.on("ride:started", () => {
       setRideStatus("Ride Started");
       alert("Your ride has started! Enjoy your journey.");
     });
 
     socket.on("chat:message", (data) => {
-      console.log(data);
+      setChatMessages((prev) => [...prev, data]);
     });
 
     socket.on("rideCancelled", (data) => {
-      console.log("Cancel Ride Data: ", data);
       setRideStatus("Ride Cancelled");
-      alert("Your ride has Cancel! Enjoy your Freedom.");
+      setDriverLocation(null);
+      setRideDetails(null);
+      alert(
+        "The driver cancelled your ride. We're finding you another driver.",
+      );
+      setTimeout(() => setRideStatus("Idle"), 3000);
     });
 
     socket.on("ride:completed", () => {
@@ -232,6 +244,9 @@ function UserHome() {
       socket.off("driver:liveLocation");
       socket.off("ride:started");
       socket.off("ride:completed");
+      socket.off("no_drivers_available");
+      socket.off("chat:message");
+      socket.off("rideCancelled");
     };
   }, []);
 
@@ -254,13 +269,13 @@ function UserHome() {
   };
 
   async function sendMsg() {
-    if (rideDetails) {
-      socket.emit("chat:message", {
-        rideId: rideDetails._id,
-        sender: "user",
-        message: Msg,
-      });
-    }
+    if (!Msg?.trim() || !rideDetails) return;
+    socket.emit("chat:message", {
+      rideId: rideDetails._id,
+      sender: "user",
+      message: Msg,
+    });
+    setMsg("");
   }
 
   // Get status icon
@@ -514,8 +529,11 @@ function UserHome() {
             </div>
 
             {/* Live Map Tracking */}
-            {(pickup || destination || driverLocation) && (
-              <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+            {(pickup ||
+              destination ||
+              driverLocation ||
+              rideDetails?.driver) && (
+              <div className="bg-white rounded-2xl shadow-lg overflow-hidden relative z-0">
                 <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4">
                   <h2 className="text-white font-semibold flex items-center gap-2">
                     <FaMotorcycle /> Live Tracking
@@ -533,51 +551,99 @@ function UserHome() {
               </div>
             )}
 
-            {/* Ride Details */}
-            {driverLocation && (
+            {/* Ride Details — show as soon as a driver is assigned */}
+            {rideDetails?.driver && (
               <div className="bg-white rounded-2xl shadow-lg p-6">
                 <h3 className="font-semibold text-gray-800 mb-4">
                   Ride Details
                 </h3>
-                <div className="flex flex-col justify-center items-start">
-                  <label htmlFor="message">Message:</label>
-                  <div className="flex flex-col items-start">
+
+                <div className="mt-5">
+                  <h4 className="font-semibold mb-3">Chat</h4>
+
+                  <div className="h-64 overflow-y-auto border rounded-lg p-3 bg-gray-50 mb-3">
+                    {chatMessages.length === 0 ? (
+                      <p className="text-gray-400 text-center mt-10">
+                        No messages yet
+                      </p>
+                    ) : (
+                      chatMessages.map((msg, index) => (
+                        <div
+                          key={msg._id || index}
+                          className={`flex mb-2 ${
+                            msg.sender === "user"
+                              ? "justify-end"
+                              : "justify-start"
+                          }`}
+                        >
+                          <div
+                            className={`px-4 py-2 rounded-xl max-w-[70%] ${
+                              msg.sender === "user"
+                                ? "bg-blue-600 text-white"
+                                : "bg-gray-200 text-black"
+                            }`}
+                          >
+                            <p>{msg.message}</p>
+
+                            <p className="text-xs mt-1 opacity-70">
+                              {msg.sender === "user" ? "You" : "Driver"}
+                            </p>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="flex gap-2">
                     <textarea
+                      value={Msg}
                       onChange={(e) => setMsg(e.target.value)}
-                      className="border border-gray-200 outline-none w-full"
-                      name=""
-                      id=""
-                      cols="80"
-                      rows="5"
-                    ></textarea>
+                      rows={2}
+                      className="flex-1 border rounded-lg p-2 outline-none resize-none"
+                      placeholder="Type your message..."
+                    />
+
                     <button
                       onClick={sendMsg}
-                      className="bg-blue-400 text-white rounded w-20 h-10"
+                      className="px-5 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
                     >
                       Send
                     </button>
                   </div>
                 </div>
-                <div className="flex justify-between items-center">
+
+                <div className="flex justify-between items-center mt-4">
                   <div className="space-y-2 text-sm">
                     <p>
                       <strong>Driver:</strong>{" "}
-                      {driverLocation.driverDetails?.fullName || "Assigning..."}
+                      {driverLocation?.driverDetails?.fullName ||
+                        rideDetails.driver?.fullName ||
+                        "Assigning..."}
                     </p>
                     <p>
                       <strong>Ride OTP:</strong>{" "}
-                      {driverLocation.ride?.rideOTP || "Loading..."}
+                      {rideDetails?.rideOTP || "Loading..."}
                     </p>
                     <p>
                       <strong>Plate Number:</strong>{" "}
-                      {driverLocation.driverDetails?.vehicleNumber ||
+                      {driverLocation?.driverDetails?.vehicleNumber ||
+                        rideDetails.driver?.vehicleNumber ||
                         "Loading..."}
                     </p>
+                    {!driverLocation && (
+                      <p className="text-xs text-gray-400">
+                        Waiting for driver's live location...
+                      </p>
+                    )}
                   </div>
                   <div>
                     <img
                       className="w-30 h-30 object-fill rounded-full border"
-                      src={driverLocation.driverDetails?.selfie || null}
+                      src={
+                        driverLocation?.driverDetails?.selfie ||
+                        rideDetails.driver?.selfie ||
+                        "/default-avatar.png"
+                      }
                       alt=""
                     />
                   </div>

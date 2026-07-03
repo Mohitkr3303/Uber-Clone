@@ -14,6 +14,7 @@ const rideRatingSchema = new Schema(
       ref: "User",
       required: true,
     },
+    
 
     driver: {
       type: Schema.Types.ObjectId,
@@ -22,7 +23,7 @@ const rideRatingSchema = new Schema(
     },
 
     // User → Driver rating
-    userRating: {
+    riderRating: {
       rating: {
         type: Number,
         min: 1,

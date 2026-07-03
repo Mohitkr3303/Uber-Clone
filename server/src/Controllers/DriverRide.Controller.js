@@ -80,137 +80,92 @@ export const rejectRide = AsyncHandler(async (req, res) => {
   });
 
   if (availableDrivers.length === 0) {
-    // No drivers left — notify the rider
-    await RideDetails.findByIdAndUpdate(rideId, {
-      $set: { status: "no_drivers_available" }
-    });
-
-    // TODO: Send socket/push notification to rider
-    return res
-      .status(200)
-      .json(new ApiResponse(200, null, "No drivers available for this ride"));
-  }
-
-  // TODO: Send socket notification to next available drivers
+  await RideDetails.findByIdAndUpdate(rideId, {
+    $set: { status: "no_drivers_available" },
+  });
 
   return res
     .status(200)
-    .json(new ApiResponse(200, updatedRide, "Ride rejected, notifying other drivers"));
+    .json(new ApiResponse(200, { noDriversAvailable: true, rideId }, "No drivers available for this ride"));
+}
+
+return res
+  .status(200)
+  .json(new ApiResponse(200, { noDriversAvailable: false, updatedRide }, "Ride rejected, notifying other drivers"));
 });
 
 
-export const startRide = AsyncHandler(async (req,res)=>{
+export const startRide = AsyncHandler(async (req, res) => {
+  const { rideId, otp } = req.body;
 
-  const { rideId } = req.body;
-
-  if (!rideId)
-    throw new ApiError(400, "Ride ID are required");
-
-  const ride = await RideDetails.findById(rideId);
-
-  if (!ride) throw new ApiError(404, "Ride not found");
-
-  if(ride.status !== "accepted") throw new ApiError(400,"Ride is not Accepted")
-
-  ride.status = "onRide"
-
-  await ride.save({validateBeforeSave: false});
-
-  // todo socket Connection
-  
-
-})
-
-export const endRide = AsyncHandler(async(req,res)=>{
-  const { rideId } = req.body;
-
-  if (!rideId)
-    throw new ApiError(400, "Ride ID are required");
+  if (!rideId || !otp)
+    throw new ApiError(400, "Ride ID and OTP are required");
 
   const ride = await RideDetails.findById(rideId);
-
   if (!ride) throw new ApiError(404, "Ride not found");
+  if (ride.status !== "accepted")
+    throw new ApiError(400, "Ride is not Accepted");
 
-  if(ride.status !== "onRide") throw new ApiError(400,"Ride Status is not On Ride");
+  if (String(ride.rideOTP) !== String(otp))
+    throw new ApiError(400, "Invalid OTP");
 
-
-  let payment;
-
-  // TODO: socket id show payment and if Customer payment is successfully then send true
-
-  if(!payment) throw new ApiError(400,"Payment Failed");
-
-  ride.status = "completed"
-  ride.paymentStatus = "Success"
-
-
-  const rideCompleted = await ride.save({validateBeforeSave: false});
-
-  // TODO: socket io Disconnect
-
-  const findDriver = await Driver.findByIdAndUpdate(
-    ride.driver.toString(),
-    {
-      $set: {
-        isOnRide: false
-      }
-    },
-    {
-      new: true
-    }
-  )
-
+  ride.status = "onRide";
+  const startedRide = await ride.save({ validateBeforeSave: false });
 
   return res
-  .status(200)
-  .json(new ApiResponse(200,rideCompleted,"Ride Completed Successfully"))
-})
+    .status(200)
+    .json(new ApiResponse(200, startedRide, "Ride Started Successfully"));
+});
 
-export const cancelRideByDriver = AsyncHandler(async(req,res)=>{
+export const endRide = AsyncHandler(async (req, res) => {
+  const { rideId } = req.body;
+  if (!rideId) throw new ApiError(400, "Ride ID is required");
 
-   const { rideId, driverId } = req.body;
+  const ride = await RideDetails.findById(rideId);
+  if (!ride) throw new ApiError(404, "Ride not found");
+  if (ride.status !== "onRide")
+    throw new ApiError(400, "Ride Status is not On Ride");
+
+  // TODO: hook up real payment confirmation before marking completed
+  ride.status = "completed";
+  ride.paymentStatus = "Success";
+
+  const rideCompleted = await ride.save({ validateBeforeSave: false });
+
+  await Driver.findByIdAndUpdate(ride.driver, {
+    $set: { isOnRide: false },
+  });
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, rideCompleted, "Ride Completed Successfully"));
+});
+
+export const cancelRideByDriver = AsyncHandler(async (req, res) => {
+  const { rideId, driverId } = req.body;
 
   if (!rideId || !driverId)
     throw new ApiError(400, "Ride ID and Driver ID are required");
 
   const ride = await RideDetails.findById(rideId);
+  if (!ride) throw new ApiError(404, "Ride not found");
+  if (driverId !== ride.driver?.toString())
+    throw new ApiError(400, "Driver not match");
+  if (ride.status === "completed")
+    throw new ApiError(400, "Unable to cancel ride now");
 
-  if(!ride) throw new ApiError(400,"Ride not found");
+  await Driver.findByIdAndUpdate(driverId, { $set: { isOnRide: false } });
 
-  if(driverId !== ride.driver.toString()) throw new ApiError(400,"Driver not match");
+  ride.driver = null;
+  ride.status = "searching";
+  ride.rejectedBy = [...(ride.rejectedBy || []), driverId];
 
-  if(ride !== "completed") throw new ApiError(400,"Unable to cancel ride now")
-
-  const driver = await Driver.findByIdAndUpdate(
-    driverId,
-    {
-      $set: {
-        isOnRide: false
-      }
-    },
-    {
-      new: true
-    }
-
-  );
-
-  ride.driver = null
-  ride.rejectedBy = driverId
-  ride.status = "searching"
-
-  const saveCancelRide = await ride.save({validateBeforeSave: false});
-
-  // Step 10 → Notify Rider
-  // Step 11 → Find Nearby Drivers Again
-  // Step 12 → Emit New Ride Request
-  // Step 13 → Timeout Again
-
+  const saveCancelRide = await ride.save({ validateBeforeSave: false });
 
   return res
-  .status(200)
-  .json(new ApiResponse(200,saveCancelRide,"Ride Cancel Successfully"));
-  
-})
+    .status(200)
+    .json(new ApiResponse(200, saveCancelRide, "Ride Cancelled Successfully"));
+});
 
 export const getDriverRideHistory = AsyncHandler(async(req,res)=>{
   const {driverId} = req?.body;
@@ -269,55 +224,65 @@ export const getAvailableRides = AsyncHandler(async (req, res) => {
     .json(new ApiResponse(200, rides, "Available rides fetched"));
 });
 
-export const rateUserByDriver = AsyncHandler(async (req, res) => {
+export const getRideRating = AsyncHandler(async (req, res) => {
+  const { rideId } = req.params;
+  if (!rideId) {
+    throw new ApiError(400, "Ride ID is required");
+  }
 
-  const driverId = req.driver?._id;
+  const rideRating = await RideRating.findOne({ ride: rideId });
 
-  if (!driverId) {
-    throw new ApiError(401, "Driver Unauthorized");
+  // Don't throw — "not yet rated" is a valid state, not an error
+  return res.status(200).json(
+    new ApiResponse(200, rideRating || null, rideRating ? "Rating found" : "No rating yet")
+  );
+});
+
+export const rateDriverByUser = AsyncHandler(async (req, res) => {
+  const userId = req.driver?._id; // match whatever your auth middleware sets
+  if (!userId) {
+    throw new ApiError(401, "User Unauthorized");
   }
 
   const { rideId } = req.params;
-
   if (!rideId) {
     throw new ApiError(400, "Ride ID is required");
   }
 
   const { rating, feedback } = req.body;
-
   if (typeof rating !== "number" || rating < 1 || rating > 5) {
     throw new ApiError(400, "Rating must be between 1 and 5");
   }
 
-  const rideRating = await RideRating.findOne({
-    ride: rideId,
-  });
+  const ride = await RideDetails.findById(rideId);
+  if (!ride) {
+    throw new ApiError(404, "Ride not found");
+  }
+
+  let rideRating = await RideRating.findOne({ ride: rideId });
 
   if (!rideRating) {
-    throw new ApiError(404, "Ride rating record not found");
+    rideRating = await RideRating.create({
+      ride: rideId,
+      user: userId,          // schema field is "user", not "rider"
+      driver: ride.driver,
+      riderRating: { rating, feedback },
+    });
+    return res
+      .status(201)
+      .json(new ApiResponse(201, rideRating, "Driver rated successfully"));
   }
 
-  // prevent duplicate rating
-  if (rideRating.driverRating?.rating) {
-    throw new ApiError(400, "Driver already rated this user");
+  if (rideRating.riderRating?.rating) {
+    throw new ApiError(400, "You have already rated this driver");
   }
 
-  rideRating.driver = driverId;
-
-  rideRating.driverRating = {
-    rating,
-    feedback,
-  };
-
+  rideRating.riderRating = { rating, feedback };
   await rideRating.save();
 
-  return res.status(200).json(
-    new ApiResponse(
-      200,
-      rideRating,
-      "User rated successfully"
-    )
-  );
+  return res
+    .status(200)
+    .json(new ApiResponse(200, rideRating, "Driver rated successfully"));
 });
 
 export const getEarningsSummary = AsyncHandler(async (req, res) => {

@@ -29,37 +29,53 @@ export const initializeSocket = (server) => {
       });
     });
 
-    // Driver Online
-    socket.on("driver:rideStart", async (driverId) => {
-      await Driver.findByIdAndUpdate(driverId, {
-        socketId: socket.id,
-        isOnRide: true,
-      });
+    // Driver cancelled after accepting — notify rider, re-open ride for searching
+socket.on("driver:notifyCancel", async (data) => {
+  const { rideId } = data;
+  const ride = await RideDetails.findById(rideId).populate("user");
+  if (!ride?.user?.socketId) return;
+  io.to(ride.user.socketId).emit("rideCancelled", { rideId });
+});
+
+    // Driver already accepted via REST — just notify rider + join chat room
+    socket.on("driver:notifyAccept", async (data) => {
+      const { rideId } = data;
+      socket.join(`ride_${rideId}`);
+
+      console.log("Testing Data: ",data);
+
+      const ride = await RideDetails.findById(rideId)
+        .populate("user")
+        .populate("driver");
+
+      if (!ride?.user?.socketId) return;
+      io.to(ride.user.socketId).emit("ride:accepted", ride);
     });
 
-    // Driver Accept
-    socket.on("driver:accept", async (data) => {
-      const accept = await RideDetails.findByIdAndUpdate(
-        data.rideId,
-        {
-          driver: data.driverId,
-          status: "accepted",
-        },
-        { new: true },
-      ).populate("user");
+    // Driver rejected (or nobody's left) — notify rider
+    socket.on("driver:rideRejected", async (data) => {
+      const { rideId, noDriversAvailable } = data;
+      if (!noDriversAvailable) return;
 
-      console.log("socket ID: ", accept.user.socketId);
-
-      io.to(accept.user.socketId).emit("ride:accepted", accept);
+      const ride = await RideDetails.findById(rideId).populate("user");
+      if (!ride?.user?.socketId) return;
+      io.to(ride.user.socketId).emit("no_drivers_available", { rideId });
     });
 
-    // Driver Reject
-    socket.on("driver:reject", async (data) => {
-      console.log("data.driverId: ", data);
+    // OTP verified, ride started — notify rider
+    socket.on("driver:rideStarted", async (data) => {
+      const { rideId } = data;
+      const ride = await RideDetails.findById(rideId).populate("user");
+      if (!ride?.user?.socketId) return;
+      io.to(ride.user.socketId).emit("ride:started", ride);
+    });
 
-      await RideDetails.findByIdAndUpdate(data.rideId, {
-        rejectedBy: [data.DriverID],
-      });
+    // Ride completed — notify rider
+    socket.on("driver:rideCompleted", async (data) => {
+      const { rideId } = data;
+      const ride = await RideDetails.findById(rideId).populate("user");
+      if (!ride?.user?.socketId) return;
+      io.to(ride.user.socketId).emit("ride:completed", ride);
     });
 
     // User Online

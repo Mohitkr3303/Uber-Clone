@@ -41,8 +41,11 @@ function NavBar() {
 );
 
 if(response.data || response.data.statusCode === 200 || response.data.success === true){
+  sessionStorage.removeItem("customer")
   navigate("/login")
 }
+
+
 
       console.log("response.data.data: ",response.data);
     } catch (error) {
@@ -77,6 +80,7 @@ if(response.data || response.data.statusCode === 200 || response.data.success ==
             
             {/* Desktop Navigation */}
             <div className="hidden md:flex items-center space-x-1">
+              {sessionStorage.getItem("customer") ? <>
               {isLoggedIn ? (
                 <>
                 <Link
@@ -162,16 +166,9 @@ if(response.data || response.data.statusCode === 200 || response.data.success ==
                   >
                     Login
                   </Link>
-
-                  <Link
-                    to="/register"
-                    className="ml-2 px-5 py-2 bg-linear-to-r from-blue-600 to-blue-500 text-white rounded-lg hover:from-blue-700 hover:to-blue-600 transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-105 font-medium"
-                  >
-                    Get Started
-                  </Link>
                 </>
               )}
-              
+              </> : null}
             </div>
 
             {/* Mobile menu button */}
