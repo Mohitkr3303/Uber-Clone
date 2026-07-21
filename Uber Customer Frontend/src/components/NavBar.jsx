@@ -50,7 +50,7 @@ function NavBar() {
   async function logout() {
     try {
       const response = await axios.post(
-        "http://localhost:8000/api/v1/Rider/logout",
+        "https://ride-app-backend-uydz.onrender.com/api/v1/Rider/logout",
         {},
         {
           withCredentials: true,

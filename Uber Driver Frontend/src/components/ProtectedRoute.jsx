@@ -9,7 +9,7 @@ function ProtectedRoute() {
     const checkAuth = async () => {
       try {
         const response = await axios.get(
-          "http://localhost:8000/api/v1/driver/refresh-token",
+          "https://ride-app-backend-uydz.onrender.com/api/v1/driver/refresh-token",
           {
             withCredentials: true,
           }

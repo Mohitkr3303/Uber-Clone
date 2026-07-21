@@ -255,7 +255,7 @@ function DriverHome() {
     try {
       setFetchingRides(true);
       const response = await axios.get(
-        `http://localhost:8000/api/v1/driver/availableRides`,
+        `https://ride-app-backend-uydz.onrender.com/api/v1/driver/availableRides`,
         { withCredentials: true },
       );
       if (response.data.statusCode === 200) {
@@ -275,7 +275,7 @@ function DriverHome() {
   const fetchEarnings = async () => {
     try {
       const response = await axios.post(
-        "http://localhost:8000/api/v1/driver/earnings",
+        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/earnings",
         { driverId: DriverID },
         { withCredentials: true },
       );
@@ -290,7 +290,7 @@ function DriverHome() {
   const fetchRideHistory = async () => {
     try {
       const response = await axios.post(
-        "http://localhost:8000/api/v1/driver/ride-history",
+        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/ride-history",
         { driverId: DriverID },
         { withCredentials: true },
       );
@@ -461,7 +461,7 @@ function DriverHome() {
   async function handleAccept(rideId) {
     try {
       const response = await axios.post(
-        "http://localhost:8000/api/v1/driver/acceptRide",
+        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/acceptRide",
         { rideId, driverId: DriverID },
         { withCredentials: true },
       );
@@ -488,7 +488,7 @@ function DriverHome() {
   async function handleReject(rideId) {
     try {
       const response = await axios.post(
-        "http://localhost:8000/api/v1/driver/rejectRide",
+        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/rejectRide",
         { rideId, driverId: DriverID },
         { withCredentials: true },
       );
@@ -522,7 +522,7 @@ function DriverHome() {
 
     try {
       await axios.post(
-        "http://localhost:8000/api/v1/driver/cancelRide",
+        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/cancelRide",
         { rideId: currentRide._id, driverId: DriverID },
         { withCredentials: true },
       );
@@ -578,7 +578,7 @@ function DriverHome() {
     try {
       setLoading(true);
       const response = await axios.post(
-        "http://localhost:8000/api/v1/driver/startRide",
+        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/startRide",
         { rideId: currentRide._id, otp: otpInput.trim() },
         { withCredentials: true },
       );
@@ -601,7 +601,7 @@ function DriverHome() {
     try {
       setLoading(true);
       const response = await axios.post(
-        "http://localhost:8000/api/v1/driver/endRide",
+        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/endRide",
         { rideId: currentRide._id },
         { withCredentials: true },
       );

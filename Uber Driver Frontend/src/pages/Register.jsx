@@ -180,7 +180,7 @@ const Register = () => {
       });
 
       const response = await axios.post(
-        "http://localhost:8000/api/v1/driver/register",
+        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/register",
         data,
         {
           headers: {
