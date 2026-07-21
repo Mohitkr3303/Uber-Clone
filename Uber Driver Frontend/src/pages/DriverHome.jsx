@@ -38,6 +38,7 @@ import {
 import L from "leaflet";
 import { ChangeMapView } from "../components/ChangeMapView";
 import { useRoute } from "../components/useRoute";
+
 const pickupIcon = new L.Icon({
   iconUrl:
     "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png",
@@ -112,9 +113,6 @@ function DriverHome() {
   const [chatMessages, setChatMessages] = useState(
     () => loadRideSession()?.chatMessages || [],
   );
-  const [showRatingModal, setShowRatingModal] = useState(false);
-  const [ratingData, setRatingData] = useState({ rating: 0, feedback: "" });
-  const [ratingSubmitted, setRatingSubmitted] = useState(false);
 
   const [duration, setDuration] = useState(() => {
     const s = loadRideSession();
@@ -175,6 +173,34 @@ function DriverHome() {
 
   function clearRideSession() {
     sessionStorage.removeItem(RIDE_SESSION_KEY);
+  }
+
+  // Reset all ride-related state
+  function resetRideState() {
+    setCurrentRide(null);
+    setRideStatus("idle");
+    setTrackingActive(false);
+    trackingActiveRef.current = false;
+    currentRideRef.current = null;
+    setPickup(null);
+    setDestination(null);
+    setRidePath([]);
+    setDistanceTraveled(0);
+    setDuration(0);
+    setChatMessages([]);
+    setMsg("");
+    setShowOtpModal(false);
+    setOtpInput("");
+    setOtpError("");
+    startTimeRef.current = null;
+    previousLocationRef.current = null;
+    clearRideSession();
+    
+    // Clear any tracking intervals
+    if (trackingIntervalRef.current) {
+      clearInterval(trackingIntervalRef.current);
+      trackingIntervalRef.current = null;
+    }
   }
 
   delete L.Icon.Default.prototype._getIconUrl;
@@ -276,27 +302,6 @@ function DriverHome() {
     }
   };
 
-  const submitRatingToAPI = async (rideId, rating, feedback) => {
-    try {
-      const response = await axios.patch(
-        `https://ride-app-backend-uydz.onrender.com/api/v1/Rider/rate-driver/${rideId}`,
-        { rating, feedback },
-        { withCredentials: true },
-      );
-      if (
-        response.data.statusCode === 200 ||
-        response.data.statusCode === 201
-      ) {
-        return true;
-      }
-    } catch (error) {
-      setShowRatingModal(false);
-      console.error("Error submitting rating:", error);
-      alert(error?.response?.data?.message || "Failed to submit rating");
-      return false;
-    }
-  };
-
   // Socket event handlers
   useEffect(() => {
     // Start watching location
@@ -394,21 +399,23 @@ function DriverHome() {
       console.log("Rider location:", data);
     });
 
-
     // Listen for rider's location
     socket.on("ride:cancelled", (data) => {
-      console.log("Rider Cancel RIde:", data);
+      console.log("Rider Cancel Ride:", data);
+      // Reset state when rider cancels
+      resetRideState();
+      fetchAvailableRides();
+      alert("Ride has been cancelled by the rider");
     });
 
     socket.on("ride:completed", () => {
-      setRideStatus("Ride Completed");
-      setShowRatingModal(true); // add this
+      setRideStatus("completed");
       setTimeout(() => {
-        setPickup(null);
-        setDestination(null);
-        setDriverLocation(null);
-        // don't clear rideDetails yet — the modal needs rideDetails._id
-        setRideStatus("Idle");
+        resetRideState();
+        fetchAvailableRides();
+        fetchEarnings();
+        fetchRideHistory();
+        alert("Ride completed successfully!");
       }, 3000);
     });
 
@@ -509,7 +516,7 @@ function DriverHome() {
     }
   }
 
-  async function cancelRide() { 
+  async function cancelRide() {
     if (!currentRide) return;
     if (!window.confirm("Are you sure you want to cancel this ride?")) return;
 
@@ -522,15 +529,10 @@ function DriverHome() {
 
       socket.emit("driver:notifyCancel", { rideId: currentRide._id });
 
-      setCurrentRide(null);
-      setRideStatus("idle");
-      setTrackingActive(false);
-      setPickup(null);
-      setDestination(null);
-      setRidePath([]);
-      setDistanceTraveled(0);
-      setDuration(0);
+      // Reset all ride state
+      resetRideState();
       fetchAvailableRides();
+      alert("Ride cancelled successfully");
     } catch (error) {
       alert(error?.response?.data?.message || "Failed to cancel ride");
     }
@@ -607,50 +609,20 @@ function DriverHome() {
       if (response.data.statusCode === 200) {
         setRideStatus("completed");
         socket.emit("driver:rideCompleted", { rideId: currentRide._id });
-        setShowRatingModal(true);
+        
+        // Reset all state after 2 seconds to show completed status
+        setTimeout(() => {
+          resetRideState();
+          fetchAvailableRides();
+          fetchEarnings();
+          fetchRideHistory();
+          alert("Ride completed successfully!");
+        }, 2000);
       }
     } catch (error) {
       alert(error?.response?.data?.message || "Failed to end ride");
     } finally {
       setLoading(false);
-    }
-  }
-
-  // Submit rating - Now uses the API controller
-  async function submitRating() {
-    if (ratingData.rating === 0) {
-      alert("Please select a rating");
-      return;
-    }
-
-    const success = await submitRatingToAPI(
-      currentRide?._id,
-      ratingData.rating,
-      ratingData.feedback,
-    );
-
-    if (success) {
-      setRatingData({
-        rating: 0,
-        feedback: "",
-      });
-
-      setRatingSubmitted(false);
-      setShowRatingModal(false);
-
-      setCurrentRide(null);
-      setRideStatus("idle");
-      setTrackingActive(false);
-      setRidePath([]);
-      setDistanceTraveled(0);
-      setDuration(0);
-      setPickup(null);
-      setDestination(null);
-      setChatMessages([]);
-
-      clearRideSession();
-
-      fetchAvailableRides();
     }
   }
 
@@ -744,7 +716,7 @@ function DriverHome() {
               </button>
               <div className="bg-slate-100 px-4 py-2 rounded-full text-slate-600 text-sm font-medium flex items-center gap-2">
                 <UsersIcon className="w-4 h-4" />
-                ID: {DriverID.slice(-6)}
+                ID: {DriverID?.slice(-6)}
               </div>
             </div>
           </div>
@@ -1241,69 +1213,7 @@ function DriverHome() {
         </div>
       </div>
 
-      {/* Rating Modal */}
-      {showRatingModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6">
-            <div className="text-center mb-6">
-              <h3 className="text-xl font-bold text-gray-800">
-                Rate Your Driver
-              </h3>
-              <p className="text-gray-500 text-sm">How was your ride?</p>
-            </div>
-
-            <div className="flex justify-center gap-2 mb-4">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button
-                  key={star}
-                  onClick={() => setRatingData({ ...ratingData, rating: star })}
-                  disabled={ratingSubmitted}
-                  className={`w-12 h-12 rounded-full text-2xl transition-all duration-200 ${
-                    ratingData.rating >= star
-                      ? "bg-yellow-400 text-white scale-110"
-                      : "bg-gray-100 text-gray-300 hover:bg-gray-200"
-                  }`}
-                >
-                  ★
-                </button>
-              ))}
-            </div>
-
-            <textarea
-              value={ratingData.feedback}
-              onChange={(e) =>
-                setRatingData({ ...ratingData, feedback: e.target.value })
-              }
-              placeholder="Share your feedback (optional)"
-              disabled={ratingSubmitted}
-              className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl resize-none h-24"
-            />
-
-            <div className="flex gap-3 mt-4">
-              <button
-                onClick={() => {
-                  setShowRatingModal(false);
-                  setCurrentRide(null);
-                  setRideStatus("idle");
-                  clearRideSession();
-                }}
-                className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold"
-              >
-                {ratingSubmitted ? "Close" : "Skip"}
-              </button>
-              {!ratingSubmitted && (
-                <button
-                  onClick={submitRating}
-                  className="flex-1 bg-blue-600 text-white py-3 rounded-xl font-semibold"
-                >
-                  Submit
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
+      {/* OTP Modal */}
       {showOtpModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6">

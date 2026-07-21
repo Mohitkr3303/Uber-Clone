@@ -48,6 +48,67 @@ function UserHome() {
   const mapRef = useRef(null);
   const [chatMessages, setChatMessages] = useState([]);
   const [showChat, setShowChat] = useState(false);
+  const [isGettingLocation, setIsGettingLocation] = useState(false);
+
+  // Reset all ride-related state
+  function resetRideState() {
+    setPickup(null);
+    setDestination(null);
+    setDriverLocation(null);
+    setRideStatus("Idle");
+    setRideDetails(null);
+    setEstimatedFare(null);
+    setPickupAddress("");
+    setDestinationAddress("");
+    setDriverInfo(null);
+    setChatMessages([]);
+    setMsg("");
+    setShowChat(false);
+    setShowPickupMap(false);
+    setShowDestinationMap(false);
+    // Don't reset CustomerID as it's the user's ID
+  }
+
+  // Get current location
+  const getCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      alert("Geolocation is not supported by your browser");
+      return;
+    }
+
+    setIsGettingLocation(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        const location = [latitude, longitude];
+        setPickup(location);
+        setShowPickupMap(false);
+        setIsGettingLocation(false);
+        
+        // Get address from coordinates
+        try {
+          const address = await getAddressFromCoords(latitude, longitude);
+          setPickupAddress(address);
+        } catch (error) {
+          console.error("Error getting address:", error);
+        }
+      },
+      (error) => {
+        console.error("Error getting location:", error);
+        setIsGettingLocation(false);
+        alert(
+          error.code === 1
+            ? "Please allow location access to use this feature"
+            : "Failed to get your location. Please select manually."
+        );
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
+      }
+    );
+  };
 
   // Get address from coordinates using reverse geocoding
   const getAddressFromCoords = async (lat, lng) => {
@@ -192,11 +253,13 @@ function UserHome() {
         setDriverLocation(null);
         setRideDetails(null);
         setTimeout(() => {
-          setRideStatus("Idle");
+          resetRideState();
+          alert("Ride cancelled successfully");
         }, 2000);
       }
     } catch (error) {
       console.log("Error on Cancel Ride: ", error);
+      alert("Failed to cancel ride. Please try again.");
     }
   };
 
@@ -212,8 +275,12 @@ function UserHome() {
     });
 
     socket.on("driver:notifyCancel", (data) => {
-      alert(`Driver ${rideDetails.driver?.fullName} Cancel your ride!`);
+      alert(`Driver ${rideDetails?.driver?.fullName} cancelled your ride!`);
       console.log(data);
+      setTimeout(() => {
+        resetRideState();
+        alert("Driver cancelled the ride. You can book a new ride.");
+      }, 2000);
     });
 
     socket.on("driver:liveLocation", (location) => {
@@ -224,7 +291,9 @@ function UserHome() {
       setRideStatus("No Drivers Available");
       setRideDetails(null);
       alert("No drivers are available right now. Please try again later.");
-      setTimeout(() => setRideStatus("Idle"), 3000);
+      setTimeout(() => {
+        resetRideState();
+      }, 3000);
     });
 
     socket.on("ride:started", () => {
@@ -243,18 +312,17 @@ function UserHome() {
       alert(
         "The driver cancelled your ride. We're finding you another driver.",
       );
-      setTimeout(() => setRideStatus("Idle"), 3000);
+      setTimeout(() => {
+        resetRideState();
+      }, 3000);
     });
 
     socket.on("ride:completed", () => {
       setRideStatus("Ride Completed");
       alert("Ride completed! Thank you for riding with us.");
       setTimeout(() => {
-        setPickup(null);
-        setDestination(null);
-        setDriverLocation(null);
-        setRideDetails(null);
-        setRideStatus("Idle");
+        resetRideState();
+        alert("Ride completed successfully!");
       }, 3000);
     });
 
@@ -505,6 +573,29 @@ function UserHome() {
                     <p className="text-gray-400 text-sm">No pickup location selected</p>
                   </div>
                 )}
+                
+                {/* Use Current Location Button */}
+                <button
+                  onClick={getCurrentLocation}
+                  disabled={isGettingLocation}
+                  className="w-full px-4 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-blue-500/30 mb-3 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isGettingLocation ? (
+                    <>
+                      <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Getting Location...
+                    </>
+                  ) : (
+                    <>
+                      <MdMyLocation />
+                      Use Current Location
+                    </>
+                  )}
+                </button>
+
                 <button
                   onClick={() => setShowPickupMap(!showPickupMap)}
                   className="w-full px-4 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-green-500/30"
@@ -512,6 +603,7 @@ function UserHome() {
                   <MdMyLocation />
                   {pickup ? "Change Pickup Location" : "Select Pickup Location"}
                 </button>
+                
                 {showPickupMap && (
                   <div className="mt-4 relative rounded-xl overflow-hidden border-2 border-green-200">
                     <MapComponent
@@ -640,7 +732,7 @@ function UserHome() {
                 </div>
               </div>
 
-              {rideStatus !== "Idle" && (
+              {rideStatus !== "Idle" && rideStatus !== "No Drivers Available" && rideStatus !== "Booking Failed" && (
                 <div className="mt-4 pt-4 border-t border-gray-200">
                   <div className="relative">
                     <div className="flex justify-between">
