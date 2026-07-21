@@ -1,7 +1,7 @@
 import { Driver } from "../Models/driver.model.js";
 import { ApiError } from "../Utils/ApiError.js";
 import { ApiResponse } from "../Utils/ApiResponse.js";
-import { AsyncHandler } from "../Utils/asyncHandler.js";
+import { AsyncHandler } from "../Utils/AsyncHandler.js";
 import { uploadOnCloudinary } from "../Utils/CloudinaryUpload.js";
 
 export const getCurrentDriver = AsyncHandler(async (req, res) => {
@@ -95,6 +95,7 @@ export const deleteDriverAccount = AsyncHandler(async (req, res) => {
   const option = {
     httpOnly: true,
     secure: true,
+sameSite: "None",
   };
 
   return res

@@ -9,8 +9,23 @@ import {
   FaUser,
   FaClock,
   FaWallet,
+  FaStar,
+  FaHistory,
+  FaPhone,
+  FaInfoCircle,
+  FaCar,
 } from "react-icons/fa";
-import { MdLocationOn, MdMyLocation } from "react-icons/md";
+import { 
+  MdLocationOn, 
+  MdMyLocation, 
+  MdDirections, 
+  MdCheckCircle,
+  MdCancel,
+  MdMessage,
+  MdSend,
+  MdPerson,
+  MdDashboard,
+} from "react-icons/md";
 import { GiSteeringWheel } from "react-icons/gi";
 import { cancelRideAPI } from "../service/rideApi.js";
 import { useDispatch, useSelector } from "react-redux";
@@ -29,10 +44,10 @@ function UserHome() {
   const [pickupAddress, setPickupAddress] = useState("");
   const [destinationAddress, setDestinationAddress] = useState("");
   const [driverInfo, setDriverInfo] = useState(null);
-  const [Msg, setMsg] = useState(null);
+  const [Msg, setMsg] = useState("");
   const mapRef = useRef(null);
   const [chatMessages, setChatMessages] = useState([]);
-  //const CustomerID = useSelector((state) => state.auth.customer?._id);
+  const [showChat, setShowChat] = useState(false);
 
   // Get address from coordinates using reverse geocoding
   const getAddressFromCoords = async (lat, lng) => {
@@ -53,8 +68,7 @@ function UserHome() {
   const calculateFare = (pickupCoords, destCoords) => {
     if (!pickupCoords || !destCoords) return null;
 
-    // Simple distance calculation (Haversine formula)
-    const R = 6371; // Earth's radius in km
+    const R = 6371;
     const dLat = ((destCoords[0] - pickupCoords[0]) * Math.PI) / 180;
     const dLon = ((destCoords[1] - pickupCoords[1]) * Math.PI) / 180;
     const a =
@@ -66,7 +80,6 @@ function UserHome() {
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     const distance = R * c;
 
-    // Fare calculation: base fare + per km rate
     const baseFare = 50;
     const perKmRate = 15;
     const totalFare = baseFare + distance * perKmRate;
@@ -140,7 +153,7 @@ function UserHome() {
 
     try {
       const response = await axios.post(
-        "http://localhost:8000/api/v1/Rider/requestRider",
+        "https://ride-app-backend-uydz.onrender.com/api/v1/Rider/requestRider",
         data,
         {
           withCredentials: true,
@@ -170,8 +183,9 @@ function UserHome() {
   // Cancel Ride
   const cancelRide = async () => {
     console.log("Testing ID: ", rideDetails);
+    const cancelId = rideDetails?._id || rideDetails?.RideDetailsData?._id
     try {
-      const response = await cancelRideAPI(rideDetails?._id);
+      const response = await cancelRideAPI(cancelId);
 
       if (response.data) {
         setRideStatus("Ride Cancelled");
@@ -195,6 +209,11 @@ function UserHome() {
       socket.emit("join:ride", {
         rideId: ride._id,
       });
+    });
+
+    socket.on("driver:notifyCancel", (data) => {
+      alert(`Driver ${rideDetails.driver?.fullName} Cancel your ride!`);
+      console.log(data);
     });
 
     socket.on("driver:liveLocation", (location) => {
@@ -247,6 +266,7 @@ function UserHome() {
       socket.off("no_drivers_available");
       socket.off("chat:message");
       socket.off("rideCancelled");
+      socket.off("driver:notifyCancel");
     };
   }, []);
 
@@ -294,61 +314,206 @@ function UserHome() {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8 px-4">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
-            Ride Booking
-          </h1>
-          <p className="text-gray-500 mt-2">Book your ride in seconds</p>
-        </div>
+  // Get status badge
+  const getStatusBadge = () => {
+    switch (rideStatus) {
+      case "Searching for nearby drivers...":
+        return { label: "Searching", color: "bg-yellow-500" };
+      case "Driver Assigned":
+        return { label: "Driver Assigned", color: "bg-blue-500" };
+      case "Ride Started":
+        return { label: "On Ride", color: "bg-green-500" };
+      case "Ride Completed":
+        return { label: "Completed", color: "bg-purple-500" };
+      case "Ride Cancelled":
+        return { label: "Cancelled", color: "bg-red-500" };
+      default:
+        return { label: "Idle", color: "bg-gray-500" };
+    }
+  };
 
-        <div className="grid lg:grid-cols-2 gap-6">
-          {/* Left Column - Booking Form */}
-          <div className="space-y-6">
-            {/* User Info Card */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                  <FaUser className="text-blue-600" />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">Welcome back</p>
-                  <p className="font-semibold text-gray-800">
-                    {JSON.parse(localStorage.getItem("customer"))?.fullName ||
-                      "Customer"}
+  const statusBadge = getStatusBadge();
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 p-4 md:p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="bg-white/80 backdrop-blur-md rounded-3xl shadow-xl shadow-blue-100/50 p-6 md:p-8 border border-white/50">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="bg-gradient-to-br from-blue-600 to-indigo-600 p-3 rounded-2xl shadow-lg shadow-blue-500/30">
+                <FaMotorcycle className="w-8 h-8 text-white" />
+              </div>
+              <div>
+                <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
+                  Book a Ride
+                </h1>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-block w-2 h-2 rounded-full ${rideStatus === "Idle" ? "bg-green-400" : "bg-yellow-400"} animate-pulse`}
+                  ></span>
+                  <p className="text-slate-500 text-sm">
+                    {rideStatus === "Idle"
+                      ? "Ready to ride"
+                      : `Status: ${statusBadge.label}`}
                   </p>
                 </div>
               </div>
             </div>
 
+            <div className="flex items-center gap-3 flex-wrap">
+              {rideStatus !== "Idle" && (
+                <div
+                  className={`${statusBadge.color} text-white px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2`}
+                >
+                  <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                  {statusBadge.label}
+                </div>
+              )}
+              <div className="bg-slate-100 px-4 py-2 rounded-full text-slate-600 text-sm font-medium flex items-center gap-2">
+                <FaUser className="w-4 h-4" />
+                {JSON.parse(localStorage.getItem("customer"))?.fullName ||
+                  "Customer"}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white rounded-2xl shadow-lg p-6 border border-slate-100 hover:shadow-xl transition-shadow duration-300">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-slate-500 text-sm font-medium">Status</p>
+                <p
+                  className={`text-2xl font-bold mt-1 ${rideStatus === "Idle" ? "text-green-600" : "text-blue-600"}`}
+                >
+                  {rideStatus === "Idle" ? "Available" : "On Ride"}
+                </p>
+              </div>
+              <div className={`${rideStatus === "Idle" ? "bg-green-100" : "bg-blue-100"} p-3 rounded-xl`}>
+                <MdDashboard className={`w-6 h-6 ${rideStatus === "Idle" ? "text-green-600" : "text-blue-600"}`} />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-lg p-6 border border-slate-100 hover:shadow-xl transition-shadow duration-300">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-slate-500 text-sm font-medium">
+                  Distance
+                </p>
+                <p className="text-2xl font-bold text-slate-800 mt-1">
+                  {estimatedFare ? `${estimatedFare.distance} km` : "0 km"}
+                </p>
+              </div>
+              <div className="bg-indigo-100 p-3 rounded-xl">
+                <MdDirections className="w-6 h-6 text-indigo-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-lg p-6 border border-slate-100 hover:shadow-xl transition-shadow duration-300">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-slate-500 text-sm font-medium">
+                  Estimated Fare
+                </p>
+                <p className="text-2xl font-bold text-blue-600 mt-1">
+                  ₹{estimatedFare?.fare || 0}
+                </p>
+              </div>
+              <div className="bg-blue-100 p-3 rounded-xl">
+                <FaWallet className="w-6 h-6 text-blue-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-lg p-6 border border-slate-100 hover:shadow-xl transition-shadow duration-300">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-slate-500 text-sm font-medium">Messages</p>
+                <p className="text-2xl font-bold text-purple-600 mt-1">
+                  {chatMessages.length}
+                </p>
+              </div>
+              <div className="bg-purple-100 p-3 rounded-xl">
+                <MdMessage className="w-6 h-6 text-purple-600" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Live Tracking Status */}
+        {(rideStatus === "Driver Assigned" || rideStatus === "Ride Started") && (
+          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-3xl p-4 border border-blue-100 animate-in slide-in-from-bottom-4 duration-300">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="bg-blue-500 p-2 rounded-xl animate-pulse">
+                  <FaMotorcycle className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-blue-900">
+                    Live Tracking Active
+                  </p>
+                  <p className="text-xs text-blue-700">
+                    Driver is on the way
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-4 text-sm flex-wrap">
+                <div>
+                  <span className="text-blue-700">Driver:</span>
+                  <span className="font-bold text-blue-900 ml-1">
+                    {driverLocation?.driverDetails?.fullName || 
+                     rideDetails?.driver?.fullName || 
+                     "Searching..."}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-blue-700">Vehicle:</span>
+                  <span className="font-bold text-blue-900 ml-1">
+                    {driverLocation?.driverDetails?.vehicleNumber || 
+                     rideDetails?.driver?.vehicleNumber || 
+                     "N/A"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Main Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - Booking Form */}
+          <div className="lg:col-span-1 space-y-6">
             {/* Pickup Location */}
-            <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-              <div className="bg-gradient-to-r from-green-500 to-green-600 px-6 py-4">
+            <div className="bg-white rounded-3xl shadow-xl shadow-blue-100/50 border border-white/50 overflow-hidden">
+              <div className="bg-gradient-to-r from-green-500 to-emerald-600 px-6 py-4">
                 <h2 className="text-white font-semibold flex items-center gap-2">
                   <FaMapPin /> Pickup Location
                 </h2>
               </div>
               <div className="p-6">
-                {pickupAddress && (
-                  <div className="mb-4 p-3 bg-green-50 rounded-lg">
-                    <p className="text-sm text-gray-600 mb-1">
-                      Selected Address:
-                    </p>
-                    <p className="text-gray-800 font-medium">{pickupAddress}</p>
+                {pickupAddress ? (
+                  <div className="mb-4 p-4 bg-green-50 rounded-2xl border border-green-100">
+                    <p className="text-xs text-green-600 font-medium mb-1">📍 Selected Address</p>
+                    <p className="text-gray-800 font-medium text-sm">{pickupAddress}</p>
+                  </div>
+                ) : (
+                  <div className="mb-4 p-4 bg-gray-50 rounded-2xl border border-dashed border-gray-300 text-center">
+                    <p className="text-gray-400 text-sm">No pickup location selected</p>
                   </div>
                 )}
                 <button
                   onClick={() => setShowPickupMap(!showPickupMap)}
-                  className="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all duration-200 flex items-center justify-center gap-2"
+                  className="w-full px-4 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-green-500/30"
                 >
                   <MdMyLocation />
                   {pickup ? "Change Pickup Location" : "Select Pickup Location"}
                 </button>
                 {showPickupMap && (
-                  <div className="mt-4">
+                  <div className="mt-4 relative rounded-xl overflow-hidden border-2 border-green-200">
                     <MapComponent
                       position={pickup}
                       setPosition={setPickup}
@@ -363,32 +528,32 @@ function UserHome() {
             </div>
 
             {/* Destination Location */}
-            <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-              <div className="bg-gradient-to-r from-red-500 to-red-600 px-6 py-4">
+            <div className="bg-white rounded-3xl shadow-xl shadow-blue-100/50 border border-white/50 overflow-hidden">
+              <div className="bg-gradient-to-r from-red-500 to-rose-600 px-6 py-4">
                 <h2 className="text-white font-semibold flex items-center gap-2">
                   <FaFlagCheckered /> Destination
                 </h2>
               </div>
               <div className="p-6">
-                {destinationAddress && (
-                  <div className="mb-4 p-3 bg-red-50 rounded-lg">
-                    <p className="text-sm text-gray-600 mb-1">
-                      Selected Address:
-                    </p>
-                    <p className="text-gray-800 font-medium">
-                      {destinationAddress}
-                    </p>
+                {destinationAddress ? (
+                  <div className="mb-4 p-4 bg-red-50 rounded-2xl border border-red-100">
+                    <p className="text-xs text-red-600 font-medium mb-1">📍 Selected Address</p>
+                    <p className="text-gray-800 font-medium text-sm">{destinationAddress}</p>
+                  </div>
+                ) : (
+                  <div className="mb-4 p-4 bg-gray-50 rounded-2xl border border-dashed border-gray-300 text-center">
+                    <p className="text-gray-400 text-sm">No destination selected</p>
                   </div>
                 )}
                 <button
                   onClick={() => setShowDestinationMap(!showDestinationMap)}
-                  className="w-full px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all duration-200 flex items-center justify-center gap-2"
+                  className="w-full px-4 py-3 bg-gradient-to-r from-red-500 to-rose-600 text-white rounded-xl hover:from-red-600 hover:to-rose-700 transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-red-500/30"
                 >
                   <MdMyLocation />
                   {destination ? "Change Destination" : "Select Destination"}
                 </button>
                 {showDestinationMap && (
-                  <div className="mt-4">
+                  <div className="mt-4 relative rounded-xl overflow-hidden border-2 border-red-200">
                     <MapComponent
                       position={destination}
                       setPosition={setDestination}
@@ -402,81 +567,76 @@ function UserHome() {
               </div>
             </div>
 
-            {/* Estimated Fare */}
+            {/* Fare Preview */}
             {estimatedFare && (
-              <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl shadow-lg p-6 text-white">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-semibold flex items-center gap-2">
-                    <FaWallet /> Estimated Fare
+              <div className="bg-gradient-to-br from-blue-500 to-indigo-600 rounded-3xl shadow-xl shadow-blue-500/30 p-6 text-white transform transition-all hover:scale-[1.02] duration-300">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold flex items-center gap-2 text-lg">
+                    <FaWallet /> Fare Estimate
                   </h3>
-                  <p className="text-3xl font-bold">₹{estimatedFare.fare}</p>
+                  <p className="text-4xl font-bold">₹{estimatedFare.fare}</p>
                 </div>
-                <div className="text-sm opacity-90 space-y-1">
-                  <p>Distance: {estimatedFare.distance} km</p>
-                  <p>
-                    Base fare: ₹{estimatedFare.baseFare} + ₹
-                    {estimatedFare.perKmRate}/km
-                  </p>
+                <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="opacity-80">Distance</span>
+                    <span className="font-semibold">{estimatedFare.distance} km</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="opacity-80">Base Fare</span>
+                    <span className="font-semibold">₹{estimatedFare.baseFare}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="opacity-80">Per km Rate</span>
+                    <span className="font-semibold">₹{estimatedFare.perKmRate}</span>
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* Book Ride Button */}
-            <button
-              onClick={bookRide}
-              disabled={isBooking || !pickup || !destination}
-              className="w-full bg-gradient-to-r from-gray-900 to-gray-800 text-white py-4 rounded-2xl font-semibold hover:from-gray-800 hover:to-gray-700 transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 shadow-lg"
-            >
-              {isBooking ? (
-                <span className="flex items-center justify-center gap-2">
-                  <svg
-                    className="animate-spin h-5 w-5"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                  Booking...
-                </span>
-              ) : (
-                "Book Ride"
-              )}
-            </button>
-
-            {/* Cancel Ride Button */}
-            {(rideStatus === "Driver Assigned" ||
-              rideStatus === "Searching for nearby drivers...") && (
+            {/* Action Buttons */}
+            <div className="space-y-3">
               <button
-                onClick={cancelRide}
-                className="w-full bg-red-600 text-white py-3 rounded-xl font-semibold hover:bg-red-700 transition-all duration-200"
+                onClick={bookRide}
+                disabled={isBooking || !pickup || !destination}
+                className="w-full bg-gradient-to-r from-gray-900 to-gray-800 text-white py-4 rounded-2xl font-semibold hover:from-gray-800 hover:to-gray-700 transition-all duration-300 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 shadow-xl shadow-gray-900/20 flex items-center justify-center gap-2 text-lg"
               >
-                Cancel Ride
+                {isBooking ? (
+                  <>
+                    <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Booking...
+                  </>
+                ) : (
+                  <>
+                    <FaMotorcycle />
+                    Book Ride
+                  </>
+                )}
               </button>
-            )}
+
+              {(rideStatus === "Driver Assigned" || rideStatus === "Searching for nearby drivers...") && (
+                <button
+                  onClick={cancelRide}
+                  className="w-full bg-gradient-to-r from-red-500 to-rose-600 text-white py-3 rounded-xl font-semibold hover:from-red-600 hover:to-rose-700 transition-all duration-200 shadow-lg shadow-red-500/30 flex items-center justify-center gap-2"
+                >
+                  <MdCancel />
+                  Cancel Ride
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Right Column - Status & Tracking */}
-          <div className="space-y-6">
+          <div className="lg:col-span-2 space-y-6">
             {/* Ride Status Card */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-semibold text-gray-800">Ride Status</h3>
-                <div className={`flex items-center gap-2 ${getStatusColor()}`}>
+            <div className="bg-white rounded-3xl shadow-xl shadow-blue-100/50 p-6 border border-white/50">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="font-bold text-lg text-slate-800">Ride Status</h3>
+                <div className={`flex items-center gap-2 ${getStatusColor()} font-medium`}>
                   {getStatusIcon()}
-                  <span className="font-medium">{rideStatus}</span>
+                  <span>{rideStatus}</span>
                 </div>
               </div>
 
@@ -484,43 +644,37 @@ function UserHome() {
                 <div className="mt-4 pt-4 border-t border-gray-200">
                   <div className="relative">
                     <div className="flex justify-between">
-                      <div className="text-center">
-                        <div
-                          className={`w-3 h-3 rounded-full ${rideStatus !== "Idle" ? "bg-green-500" : "bg-gray-300"} mx-auto mb-2`}
-                        ></div>
-                        <p className="text-xs text-gray-600">Requested</p>
-                      </div>
-                      <div className="text-center">
-                        <div
-                          className={`w-3 h-3 rounded-full ${rideStatus === "Driver Assigned" || rideStatus === "Ride Started" || rideStatus === "Ride Completed" ? "bg-blue-500" : "bg-gray-300"} mx-auto mb-2`}
-                        ></div>
-                        <p className="text-xs text-gray-600">Assigned</p>
-                      </div>
-                      <div className="text-center">
-                        <div
-                          className={`w-3 h-3 rounded-full ${rideStatus === "Ride Started" || rideStatus === "Ride Completed" ? "bg-purple-500" : "bg-gray-300"} mx-auto mb-2`}
-                        ></div>
-                        <p className="text-xs text-gray-600">Started</p>
-                      </div>
-                      <div className="text-center">
-                        <div
-                          className={`w-3 h-3 rounded-full ${rideStatus === "Ride Completed" ? "bg-green-500" : "bg-gray-300"} mx-auto mb-2`}
-                        ></div>
-                        <p className="text-xs text-gray-600">Completed</p>
-                      </div>
+                      {["Requested", "Assigned", "Started", "Completed"].map((step, index) => (
+                        <div key={step} className="text-center">
+                          <div
+                            className={`w-3 h-3 rounded-full mx-auto mb-2 transition-all duration-500 ${
+                              (rideStatus === "Driver Assigned" && index <= 1) ||
+                              (rideStatus === "Ride Started" && index <= 2) ||
+                              (rideStatus === "Ride Completed" && index <= 3)
+                                ? "bg-gradient-to-r from-blue-500 to-purple-500 scale-125 shadow-lg shadow-blue-500/50"
+                                : rideStatus === "Searching for nearby drivers..." && index === 0
+                                ? "bg-yellow-500 scale-125 shadow-lg shadow-yellow-500/50"
+                                : "bg-gray-300"
+                            }`}
+                          ></div>
+                          <p className="text-xs text-gray-600">{step}</p>
+                        </div>
+                      ))}
                     </div>
                     <div className="absolute top-1 left-0 w-full h-0.5 bg-gray-200 -z-10"></div>
                     <div
-                      className="absolute top-1 left-0 h-0.5 bg-gradient-to-r from-green-500 via-blue-500 to-purple-500 transition-all duration-500 -z-10"
+                      className="absolute top-1 left-0 h-0.5 bg-gradient-to-r from-blue-500 via-purple-500 to-green-500 transition-all duration-700 -z-10"
                       style={{
                         width:
-                          rideStatus === "Driver Assigned"
+                          rideStatus === "Searching for nearby drivers..."
+                            ? "10%"
+                            : rideStatus === "Driver Assigned"
                             ? "33%"
                             : rideStatus === "Ride Started"
-                              ? "66%"
-                              : rideStatus === "Ride Completed"
-                                ? "100%"
-                                : "0%",
+                            ? "66%"
+                            : rideStatus === "Ride Completed"
+                            ? "100%"
+                            : "0%",
                       }}
                     ></div>
                   </div>
@@ -529,17 +683,14 @@ function UserHome() {
             </div>
 
             {/* Live Map Tracking */}
-            {(pickup ||
-              destination ||
-              driverLocation ||
-              rideDetails?.driver) && (
-              <div className="bg-white rounded-2xl shadow-lg overflow-hidden relative z-0">
-                <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4">
+            {(pickup || destination || driverLocation || rideDetails?.driver) && (
+              <div className="bg-white rounded-3xl shadow-xl shadow-blue-100/50 overflow-hidden border border-white/50 relative z-0">
+                <div className="bg-gradient-to-r from-blue-500 to-indigo-600 px-6 py-4">
                   <h2 className="text-white font-semibold flex items-center gap-2">
                     <FaMotorcycle /> Live Tracking
                   </h2>
                 </div>
-                <div className="p-6">
+                <div className="p-4 relative">
                   <MapComponent
                     pickup={pickup}
                     destination={destination}
@@ -551,103 +702,114 @@ function UserHome() {
               </div>
             )}
 
-            {/* Ride Details — show as soon as a driver is assigned */}
+            {/* Ride Details & Chat */}
             {rideDetails?.driver && (
-              <div className="bg-white rounded-2xl shadow-lg p-6">
-                <h3 className="font-semibold text-gray-800 mb-4">
-                  Ride Details
-                </h3>
-
-                <div className="mt-5">
-                  <h4 className="font-semibold mb-3">Chat</h4>
-
-                  <div className="h-64 overflow-y-auto border rounded-lg p-3 bg-gray-50 mb-3">
-                    {chatMessages.length === 0 ? (
-                      <p className="text-gray-400 text-center mt-10">
-                        No messages yet
-                      </p>
-                    ) : (
-                      chatMessages.map((msg, index) => (
-                        <div
-                          key={msg._id || index}
-                          className={`flex mb-2 ${
-                            msg.sender === "user"
-                              ? "justify-end"
-                              : "justify-start"
-                          }`}
-                        >
-                          <div
-                            className={`px-4 py-2 rounded-xl max-w-[70%] ${
-                              msg.sender === "user"
-                                ? "bg-blue-600 text-white"
-                                : "bg-gray-200 text-black"
-                            }`}
-                          >
-                            <p>{msg.message}</p>
-
-                            <p className="text-xs mt-1 opacity-70">
-                              {msg.sender === "user" ? "You" : "Driver"}
-                            </p>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  <div className="flex gap-2">
-                    <textarea
-                      value={Msg}
-                      onChange={(e) => setMsg(e.target.value)}
-                      rows={2}
-                      className="flex-1 border rounded-lg p-2 outline-none resize-none"
-                      placeholder="Type your message..."
-                    />
-
-                    <button
-                      onClick={sendMsg}
-                      className="px-5 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                    >
-                      Send
-                    </button>
-                  </div>
+              <div className="bg-white rounded-3xl shadow-xl shadow-blue-100/50 p-6 border border-white/50">
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="font-bold text-lg text-slate-800 flex items-center gap-2">
+                    <FaInfoCircle className="text-blue-500" />
+                    Ride Details
+                  </h3>
+                  <button
+                    onClick={() => setShowChat(!showChat)}
+                    className="bg-blue-100 hover:bg-blue-200 text-blue-700 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 flex items-center gap-2"
+                  >
+                    <MdMessage />
+                    {showChat ? "Hide Chat" : "Show Chat"}
+                  </button>
                 </div>
 
-                <div className="flex justify-between items-center mt-4">
-                  <div className="space-y-2 text-sm">
-                    <p>
-                      <strong>Driver:</strong>{" "}
-                      {driverLocation?.driverDetails?.fullName ||
-                        rideDetails.driver?.fullName ||
-                        "Assigning..."}
-                    </p>
-                    <p>
-                      <strong>Ride OTP:</strong>{" "}
-                      {rideDetails?.rideOTP || "Loading..."}
-                    </p>
-                    <p>
-                      <strong>Plate Number:</strong>{" "}
-                      {driverLocation?.driverDetails?.vehicleNumber ||
-                        rideDetails.driver?.vehicleNumber ||
-                        "Loading..."}
-                    </p>
-                    {!driverLocation && (
-                      <p className="text-xs text-gray-400">
-                        Waiting for driver's live location...
-                      </p>
-                    )}
-                  </div>
-                  <div>
+                {/* Driver Info */}
+                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-4 mb-4">
+                  <div className="flex items-center gap-4">
                     <img
-                      className="w-30 h-30 object-fill rounded-full border"
+                      className="w-16 h-16 object-cover rounded-full border-2 border-blue-500"
                       src={
                         driverLocation?.driverDetails?.selfie ||
                         rideDetails.driver?.selfie ||
                         "/default-avatar.png"
                       }
-                      alt=""
+                      alt="Driver"
                     />
+                    <div className="flex-1">
+                      <p className="font-semibold text-slate-800">
+                        {driverLocation?.driverDetails?.fullName ||
+                          rideDetails.driver?.fullName ||
+                          "Assigning..."}
+                      </p>
+                      <p className="text-sm text-slate-500 flex items-center gap-2">
+                        <FaCar className="w-4 h-4" /><strong>Plate Number:</strong>
+                        {driverLocation?.driverDetails?.vehicleNumber ||
+                          rideDetails.driver?.vehicleNumber ||
+                          "Loading..."}
+                      </p>
+                      <p className="text-sm text-slate-500 flex items-center gap-2">
+                        <FaClock className="w-4 h-4" />
+                        <strong>Ride OTP:</strong> {rideDetails?.rideOTP || "Loading..."}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-medium">
+                        Active
+                      </span>
+                    </div>
                   </div>
                 </div>
+
+                {/* Chat Section */}
+                {showChat && (
+                  <div className="animate-in slide-in-from-bottom-4 duration-300">
+                    <div className="bg-slate-50 rounded-2xl p-4 h-64 overflow-y-auto mb-4 space-y-3">
+                      {chatMessages.length === 0 ? (
+                        <div className="text-center text-slate-400 text-sm py-10">
+                          <MdMessage className="w-10 h-10 mx-auto mb-2 opacity-30" />
+                          No messages yet
+                        </div>
+                      ) : (
+                        chatMessages.map((msg, index) => (
+                          <div
+                            key={msg._id || index}
+                            className={`flex ${
+                              msg.sender === "user" ? "justify-end" : "justify-start"
+                            }`}
+                          >
+                            <div
+                              className={`max-w-[80%] px-4 py-2.5 rounded-2xl ${
+                                msg.sender === "user"
+                                  ? "bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/30"
+                                  : "bg-white text-slate-800 shadow-md border border-slate-100"
+                              }`}
+                            >
+                              <p className="text-sm break-words">{msg.message}</p>
+                              <span className="text-[10px] opacity-70 mt-1 block">
+                                {msg.sender === "user" ? "You" : "Driver"}
+                              </span>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={Msg}
+                        onChange={(e) => setMsg(e.target.value)}
+                        onKeyPress={(e) => e.key === "Enter" && sendMsg()}
+                        placeholder="Type a message..."
+                        className="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+                      />
+                      <button
+                        onClick={sendMsg}
+                        disabled={!Msg.trim()}
+                        className="bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-5 py-2.5 rounded-xl transition-all duration-200 shadow-lg shadow-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                      >
+                        <MdSend className="w-4 h-4" />
+                        <span className="hidden sm:inline">Send</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

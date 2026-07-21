@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   loginDriver,
   logoutDriver,
+  refreshAccessToken,
   registerDriver,
 } from "../Controllers/DriverAuth.Controller.js";
 import { Upload } from "../Middleware/Multer.middleware.js";
@@ -69,6 +70,7 @@ router.route("/register").post(
 );
 router.route("/login").post(loginDriver);
 router.route("/logout").post(driverVerifyJWT, logoutDriver);
+router.route("/refresh-token").get(refreshAccessToken);
 
 // Driver Profile
 router.route("/driverProfile").get(driverVerifyJWT, getCurrentDriver);

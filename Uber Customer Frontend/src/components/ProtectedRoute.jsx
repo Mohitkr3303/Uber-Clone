@@ -1,5 +1,3 @@
-// ProtectedRoute.jsx
-
 import { Navigate, Outlet } from "react-router-dom";
 import { useEffect, useState } from "react";
 import axios from "axios";
@@ -11,7 +9,7 @@ function ProtectedRoute() {
     async function checkAuth() {
       try {
         const response = await axios.get(
-          "http://localhost:8000/api/v1/Rider/refresh-token",
+          "https://ride-app-backend-uydz.onrender.com/api/v1/Rider/refresh-token",
           {
             withCredentials: true,
           },

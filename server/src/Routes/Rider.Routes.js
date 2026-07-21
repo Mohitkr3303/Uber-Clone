@@ -5,7 +5,7 @@ import { addSavedLocation, deleteSavedLocation, getSavedLocations, updateSavedLo
 import { createPaymentMethod, endRide, getPaymentMethods, payForRide, removePaymentMethod, updatePaymentMethod } from "../Controllers/Payment.Controller.js";
 import { loginUser, logOutUser, refreshAccessToken, registerUser } from "../Controllers/Auth.Controller.js";
 import { changesCurrentPassword, deleteAccount, getCurrentUser, updateAccountDetails, uploadProfilePicture } from "../Controllers/User.Controller.js";
-import { cancelRide, getActiveRide, getRideDetails, getRideHistory, rate_feedbackDriver, requestRide } from "../Controllers/rider.Controller.js";
+import { cancelRide, getActiveRide, getRideDetails, getRideHistory, rate_feedbackDriver, requestRide } from "../Controllers/Rider.Controller.js";
 
 const router = Router();
 

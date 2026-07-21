@@ -15,6 +15,7 @@
     "@mapbox/polyline": "^1.2.1",
     "aadhaar-validator": "^1.1.0",
     "bcrypt": "^6.0.0",
+    "cloudinary": "^2.10.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
@@ -23,6 +24,7 @@
     "mongodb": "^7.2.0",
     "mongoose": "^9.3.3",
     "mongoose-aggregate-paginate-v2": "^1.1.4",
+    "multer": "^2.2.0",
     "nodemon": "^3.1.14",
     "socket.io": "^4.8.3",
     "tesseract.js": "^7.0.0"

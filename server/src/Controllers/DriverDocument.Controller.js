@@ -1,7 +1,7 @@
 import { Driver } from "../Models/driver.model.js";
 import { ApiError } from "../Utils/ApiError.js";
 import { ApiResponse } from "../Utils/ApiResponse.js";
-import { AsyncHandler } from "../Utils/asyncHandler.js";
+import { AsyncHandler } from "../Utils/AsyncHandler.js";
 import { uploadOnCloudinary } from "../Utils/CloudinaryUpload.js";
 
 export const uploadDriverDocuments = AsyncHandler(async (req, res) => {

@@ -1,7 +1,7 @@
 import { io } from "socket.io-client";
 
 export const socket = io(
-  "http://localhost:8000",
+  "https://ride-app-backend-uydz.onrender.com",
   {
     transports: ["websocket"],
     autoConnect: true,

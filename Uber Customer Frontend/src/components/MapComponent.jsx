@@ -232,7 +232,7 @@ function MapControls({
     };
 
   return (
-    <div className="absolute bottom-4 right-4 z-[9999]">
+    <div className="absolute bottom-4 right-4 z-9999">
       <button
         onClick={
           handleReset

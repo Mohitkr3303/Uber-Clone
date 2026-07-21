@@ -1,4 +1,4 @@
-import { AsyncHandler } from "../Utils/asyncHandler.js";
+import { AsyncHandler } from "../Utils/AsyncHandler.js";
 import { ApiError } from "../Utils/ApiError.js";
 import { User } from "../Models/User.model.js";
 import { ApiResponse } from "../Utils/ApiResponse.js";
@@ -104,7 +104,7 @@ export const uploadProfilePicture = AsyncHandler(async (req, res) => {
     .status(200)
     .json(new ApiResponse(200, {}, "Profile Image Updated Successfully"));
 });
- 
+
 export const deleteAccount = AsyncHandler(async (req, res) => {
   const getUser = req.user?._id;
 
@@ -116,7 +116,8 @@ export const deleteAccount = AsyncHandler(async (req, res) => {
 
   const options = {
     httpOnly: true,
-    secure: false, // localhost
+    secure: true,
+    sameSite: "None",
   };
 
   return res

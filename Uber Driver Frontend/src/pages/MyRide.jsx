@@ -85,7 +85,7 @@ function MyRide() {
   const fetchRideHistory = async () => {
     try {
       const response = await axios.post(
-        "http://localhost:8000/api/v1/driver/ride-history",
+        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/ride-history",
         { driverId: DriverID },
         { withCredentials: true }
       );
@@ -147,7 +147,7 @@ function MyRide() {
     setLoadingAction(true);
     try {
       const response = await axios.post(
-        "http://localhost:8000/api/v1/driver/cancel-ride",
+        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/cancel-ride",
         { rideId, driverId: DriverID },
         { withCredentials: true }
       );
@@ -221,7 +221,7 @@ function MyRide() {
 
     try {
       const response = await axios.patch(
-        `http://localhost:8000/api/v1/driver/rate-user/${currentRide?._id}`,
+        `https://ride-app-backend-uydz.onrender.com/api/v1/driver/rate-user/${currentRide?._id}`,
         { 
           rating: ratingData.rating, 
           feedback: ratingData.feedback 

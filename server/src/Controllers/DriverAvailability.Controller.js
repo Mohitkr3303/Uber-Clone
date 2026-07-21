@@ -1,13 +1,12 @@
 import { Driver } from "../Models/driver.model.js";
 import { ApiError } from "../Utils/ApiError.js";
 import { ApiResponse } from "../Utils/ApiResponse.js";
-import { AsyncHandler } from "../Utils/asyncHandler.js";
+import { AsyncHandler } from "../Utils/AsyncHandler.js";
 
 export const toggleAvailability = AsyncHandler(async (req, res) => {
 
   const { driverStatus } = req.body;
 
-  console.log("driverStatus: ",driverStatus)
 
   if (!driverStatus) {
     throw new ApiError(400, "Status is empty");
@@ -18,8 +17,6 @@ export const toggleAvailability = AsyncHandler(async (req, res) => {
   }
 
   const driver = req?.driver;
-
-  console.log("driver: ",driver)
 
   if (!driver) {
     throw new ApiError(401, "Unauthorized request");

@@ -3,7 +3,7 @@ import { RiderRequest } from "../Models/requestRide.model.js";
 import { RideDetails } from "../Models/rideDetails.model.js";
 import { ApiError } from "../Utils/ApiError.js";
 import { ApiResponse } from "../Utils/ApiResponse.js";
-import { AsyncHandler } from "../Utils/asyncHandler.js";
+import { AsyncHandler } from "../Utils/AsyncHandler.js";
 import polyline from "@mapbox/polyline";
 
 export const updatePaymentMethod = AsyncHandler(async (req, res) => {
@@ -226,8 +226,6 @@ export const endRide = AsyncHandler(async (req, res) => {
   const findDistance = findUser.polyline;
   const coordinates = polyline.decode(findDistance);
 
-  console.log("coordinates: ", coordinates);
-
   let totalDistance = 0;
 
   for (let i = 1; i < coordinates.length; i++) {
@@ -236,8 +234,6 @@ export const endRide = AsyncHandler(async (req, res) => {
 
     totalDistance += getDistance(lat1, lng1, lat2, lng2);
   }
-
-  console.log("Distance KM:", totalDistance);
 
   function getDistance(lat1, lon1, lat2, lon2) {
     const R = 6371; // km

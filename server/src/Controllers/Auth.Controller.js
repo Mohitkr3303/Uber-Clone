@@ -1,4 +1,4 @@
-import { AsyncHandler } from "../Utils/asyncHandler.js";
+import { AsyncHandler } from "../Utils/AsyncHandler.js";
 import { ApiError } from "../Utils/ApiError.js";
 import { User } from "../Models/User.model.js";
 import { ApiResponse } from "../Utils/ApiResponse.js";
@@ -8,7 +8,6 @@ import { RiderRequest } from "../Models/requestRide.model.js";
 import { RideDetails } from "../Models/rideDetails.model.js";
 import { Payment } from "../Models/payment.model.js";
 import { RideRating } from "../Models/rideRating_Feedback.model.js";
-
 
 const generate_Access_Refresh_Token = async (userId) => {
   try {
@@ -46,11 +45,7 @@ export const registerUser = AsyncHandler(async (req, res) => {
   const { fullName, password, email, phoneNumber } = req.body;
 
   // validation
-  if (
-    [fullName, email, password, phoneNumber].some(
-      (field) => field === ""
-    )
-  )
+  if ([fullName, email, password, phoneNumber].some((field) => field === ""))
     throw new ApiError(400, "All Fields Are Required");
 
   const UserExisted = await User.findOne({
@@ -72,30 +67,31 @@ export const registerUser = AsyncHandler(async (req, res) => {
 
   if (!newUser) throw new ApiError(500, "User Can't Create Successfully");
 
-  console.log("newUser: ", newUser);
-
   const createPaymentMethod = await Payment.create({
     user: newUser._id,
-    type:"cash",
+    type: "cash",
     provider: "cash",
-    isDefault: true
-  })
+    isDefault: true,
+  });
 
-  if(!createPaymentMethod) throw new ApiError(500,"Something Went Wrong While Save Default Payment Method")
+  if (!createPaymentMethod)
+    throw new ApiError(
+      500,
+      "Something Went Wrong While Save Default Payment Method",
+    );
 
   return res
     .status(201)
-    .json(new ApiResponse(201, {newUser,createPaymentMethod}, "New User Create Successfully"));
+    .json(
+      new ApiResponse(
+        201,
+        { newUser, createPaymentMethod },
+        "New User Create Successfully",
+      ),
+    );
 });
 
 export const loginUser = AsyncHandler(async (req, res) => {
-  // get Data From User
-  // check field is not empty
-  // check in database
-  // check password
-  // access and refresh token 
-  // send cookies
-
   const { phoneNumber, password, email } = req.body;
 
   if (!(email || phoneNumber))
@@ -120,19 +116,18 @@ export const loginUser = AsyncHandler(async (req, res) => {
   );
 
   const options = {
-    httpOnly: true,
-    secure: false, // localhost
-  };
-
-  console.log("accessToken", accessToken);
-  console.log("refreshToken", refreshToken);
+  httpOnly: true,
+  secure: true,
+  sameSite: "none",   // or "None"
+  path: "/",
+};
 
   return res
     .status(200)
     .cookie("accessToken", accessToken, options)
     .cookie("refreshToken", refreshToken, options)
     .json(
-      new ApiResponse( 
+      new ApiResponse(
         200,
         {
           user: getLoggedInUser,
@@ -160,9 +155,11 @@ export const logOutUser = AsyncHandler(async (req, res) => {
   );
 
   const options = {
-    httpOnly: true,
-    secure: false,
-  };
+  httpOnly: true,
+  secure: true,
+  sameSite: "none",   // or "None"
+  path: "/",
+};
 
   return res
     .status(200)
@@ -194,9 +191,11 @@ export const refreshAccessToken = AsyncHandler(async (req, res) => {
   );
 
   const options = {
-    httpOnly: true,
-    secure: false, // localhost
-  };
+  httpOnly: true,
+  secure: true,
+  sameSite: "none",   // or "None"
+  path: "/",
+};
 
   return res
     .status(200)

@@ -1,7 +1,7 @@
 import { VehicleDetails } from "../Models/vehicle.model.js";
 import { ApiError } from "../Utils/ApiError.js";
 import { ApiResponse } from "../Utils/ApiResponse.js";
-import { AsyncHandler } from "../Utils/asyncHandler.js";
+import { AsyncHandler } from "../Utils/AsyncHandler.js";
 
 export const addVehicleDetails = AsyncHandler(async (req, res) => {
   const { vehicleType, model, plateNumber, color, capacity } = req.body;

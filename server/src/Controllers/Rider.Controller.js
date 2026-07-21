@@ -1,4 +1,4 @@
-import { AsyncHandler } from "../Utils/asyncHandler.js";
+import { AsyncHandler } from "../Utils/AsyncHandler.js";
 import { ApiError } from "../Utils/ApiError.js";
 import { User } from "../Models/User.model.js";
 import { ApiResponse } from "../Utils/ApiResponse.js";
@@ -87,7 +87,6 @@ export const requestRide = AsyncHandler(async (req, res) => {
 
   const rideOTP = generateOTP();
 
-  console.log("Checking Is There is A User socketID: ",findUser?.socketId);
 
   const RideDetailsData = await RideDetails.create({
     user: getUser,
@@ -130,7 +129,6 @@ export const requestRide = AsyncHandler(async (req, res) => {
   const io = getIO();
 
   for (const driver of nearbyDrivers) {
-    console.log("Sending ride request to:", driver?.socketId);
 
     io.to(driver.socketId).emit("newRideRequest", {
       rideId: RideDetailsData._id,
@@ -153,7 +151,7 @@ export const requestRide = AsyncHandler(async (req, res) => {
 });
 
 export const cancelRide = AsyncHandler(async (req, res) => {
-  const getUser = req.user?._id;
+  const getUser = req.user?._id; 
 
   if (!getUser) {
     throw new ApiError(401, "User is Unauthorized");
@@ -196,6 +194,8 @@ export const cancelRide = AsyncHandler(async (req, res) => {
 
   if (updatedRide.driver) {
     const driver = await Driver.findById(updatedRide.driver);
+
+    console.log("Driver ID Test  : ",driver);
 
     if (driver?.socketId) {
       io.to(driver.socketId).emit("ride:cancelled", {
@@ -264,7 +264,6 @@ export const getRideDetails = AsyncHandler(async (req, res) => {
 
   if (!findDetails) throw new ApiError(400, "Can't find User in Database");
 
-  console.log("Testing: ", findDetails);
 
   return res
     .status(200)

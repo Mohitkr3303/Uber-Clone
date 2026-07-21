@@ -9,16 +9,14 @@ app.use(express.json({limit: "28kb"}));
 app.use(express.urlencoded({extended: true,limit: "28kb"}));
 app.use(express.static("Public"));
 app.use(cookieParser());
-// app.use(cors({
-//     origin: process.env.CORS_ORIGIN,
-//     credentials: true
-// }));
 
 app.use(
   cors({
     origin: [
-      "http://localhost:5174",
-      "http://localhost:5173", // if using another Vite port
+      // "http://localhost:5173",
+      // "http://localhost:5174"
+      "https://rideappuserside.netlify.app",
+      "https://rideappdriverside.netlify.app"
     ],
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE","PATCH"],

@@ -8,11 +8,6 @@ export const initializeSocket = (server) => {
   io = server;
 
   io.on("connection", (socket) => {
-    console.log("Socket Connected:", socket.id);
-
-    // socket.emit("testSocket", {
-    //   message: "Socket is working",
-    // });
 
     console.log("Connected:", socket.id);
 
@@ -41,8 +36,6 @@ socket.on("driver:notifyCancel", async (data) => {
     socket.on("driver:notifyAccept", async (data) => {
       const { rideId } = data;
       socket.join(`ride_${rideId}`);
-
-      console.log("Testing Data: ",data);
 
       const ride = await RideDetails.findById(rideId)
         .populate("user")
@@ -89,8 +82,6 @@ socket.on("driver:notifyCancel", async (data) => {
       const roomId = `ride_${rideId}`;
 
       socket.join(roomId);
-
-      console.log(`${socket.id} joined ${roomId}`);
     });
 
     socket.on("chat:message", (data) => {
@@ -106,16 +97,12 @@ socket.on("driver:notifyCancel", async (data) => {
     socket.on("driver:location", async (data) => {
       const { rideId, lat, lng, DriverID } = data;
 
-      console.log("LOCATION RECEIVED", data);
-
       // find ride user
       const ride = await RideDetails.findById(rideId).populate("user");
 
       if (!ride?.user?.socketId) return;
 
       const driverDetails = await Driver.findById(DriverID);
-
-      console.log("driverDetails: ", driverDetails);
 
       io.to(ride.user.socketId).emit("driver:liveLocation", {
         lat,

@@ -25,9 +25,7 @@ function NavBar() {
   const navLinks = [
     { to: '/', icon: HomeIcon, label: 'Dashboard' },
     { to: '/myRide', icon: HistoryIcon, label: 'My Rides' },
-    { to: '/earnings', icon: WalletIcon, label: 'Earnings' },
     { to: '/driverProfile', icon: UserIcon, label: 'Profile' },
-    { to: '/settings', icon: SettingsIcon, label: 'Settings' },
     { to: '/VehicleManagement ', icon: SettingsIcon, label: 'Vehicle Management ' },
   ];
 

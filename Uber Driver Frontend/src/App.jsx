@@ -1,41 +1,49 @@
+import "./App.css";
+import { Routes, Route, Outlet } from "react-router-dom";
 
-import './App.css'
-import DriverHome from './pages/DriverHome'
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
-import Register from './pages/Register'
-import Login from './pages/Login'
-import NavBar from './components/NavBar';
-import VehicleManagement from './pages/VehicleManagement';
-import DriverProfile from './pages/DriverProfile';
-import MyRide from './pages/MyRide';
+import DriverHome from "./pages/DriverHome";
+import Register from "./pages/Register";
+import Login from "./pages/Login";
+import VehicleManagement from "./pages/VehicleManagement";
+import DriverProfile from "./pages/DriverProfile";
+import MyRide from "./pages/MyRide";
 
-function App() {
+import NavBar from "./components/NavBar";
+import ProtectedRoute from "./components/ProtectedRoute";
 
-  const Driver = JSON.parse(sessionStorage.getItem("driver"));
-  
+function ProtectedLayout() {
   return (
     <>
-    {Driver ? (
-    
-      <>
-      {/* Navigation */}
-     <NavBar/>
-
-      {/* Routes */}
-      <Routes>
-        <Route path="/" element={<DriverHome />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/VehicleManagement" element={<VehicleManagement />} />
-        <Route path="/driverProfile" element={<DriverProfile />} />
-        <Route path="/myRide" element={<MyRide />} />
-      </Routes>
-      </>
-
-    ) : <Login/>
-    }
+      <NavBar />
+      <Outlet />
     </>
-  )
+  );
 }
 
-export default App
+function App() {
+  return (
+    <Routes>
+      {/* Public Routes */}
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+
+      {/* Protected Routes */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<ProtectedLayout />}>
+          <Route path="/" element={<DriverHome />} />
+          <Route
+            path="/VehicleManagement"
+            element={<VehicleManagement />}
+          />
+          <Route
+            path="/driverProfile"
+            element={<DriverProfile />}
+          />
+          <Route path="/myRide" element={<MyRide />} />
+        </Route>
+      </Route>
+    </Routes>
+  );
+}
+
+export default App;
