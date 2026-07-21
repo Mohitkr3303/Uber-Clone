@@ -1,5 +1,4 @@
 import {
-  BrowserRouter,
   Routes,
   Route,
 } from "react-router-dom";
@@ -14,70 +13,26 @@ import PaymentMethods from "./pages/PaymentMethods";
 import RideManagement from "./pages/RideManagement";
 import ProtectedRoute from "./components/ProtectedRoute";
 
-const CustomerData = sessionStorage.getItem("customer");
-
 function App() {
   return (
-      <>
-      {CustomerData ? <>
- <NavBar />
+    <>
+      <NavBar />
 
       <Routes>
         {/* Public Routes */}
-        <Route
-          path="/login"
-          element={<Login />}
-        />
-
-        <Route
-          path="/register"
-          element={<Register />}
-        />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
 
         {/* Protected Routes */}
-        <Route
-          element={
-            <ProtectedRoute />
-          }
-        >
-          <Route
-            path="/"
-            element={<UserHome />}
-          />
-
-          <Route
-            path="/profile-settings"
-            element={
-              <ProfileSettings />
-            }
-          />
-
-          <Route
-            path="/savedLocations"
-            element={
-              <SavedLocations />
-            }
-          />
-
-          <Route
-            path="/paymentMethods"
-            element={
-              <PaymentMethods />
-            }
-          />
-
-          <Route
-            path="/rideManagement"
-            element={
-              <RideManagement />
-            }
-          />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/" element={<UserHome />} />
+          <Route path="/profile-settings" element={<ProfileSettings />} />
+          <Route path="/savedLocations" element={<SavedLocations />} />
+          <Route path="/paymentMethods" element={<PaymentMethods />} />
+          <Route path="/rideManagement" element={<RideManagement />} />
         </Route>
       </Routes>
-      </> : <Login/>}
-      {/* Navigation */}
-     
-      </>
+    </>
   );
 }
 

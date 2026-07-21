@@ -1,17 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate, Link } from "react-router-dom";
 import { setDriver } from "../redux/Slices/authSlice.js";
 import axios from "axios";
-import { 
-  Phone, 
-  Lock, 
-  Eye, 
+import {
+  Phone,
+  Lock,
+  Eye,
   EyeOff,
   AlertCircle,
   CheckCircle,
   Loader2,
-  ArrowRight
+  ArrowRight,
 } from "lucide-react";
 
 const Login = () => {
@@ -23,17 +23,19 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
   const [errors, setErrors] = useState({});
-  
+
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  if(sessionStorage.getItem("customer")){
-    navigate("/")
-  }
+  useEffect(() => {
+    if (sessionStorage.getItem("driver")) {
+      navigate("/", { replace: true });
+    }
+  }, [navigate]);
 
   const validateForm = () => {
     const newErrors = {};
-    
+
     // Phone validation
     // const phoneRegex = /^[0-9]{10}$/;
     // if (!formData.driver_PhoneNumber.trim()) {
@@ -41,14 +43,14 @@ const Login = () => {
     // } else if (!phoneRegex.test(formData.driver_PhoneNumber)) {
     //   newErrors.driver_PhoneNumber = "Please enter a valid 10-digit phone number";
     // }
-    
+
     // // Password validation
     // if (!formData.driver_Password) {
     //   newErrors.driver_Password = "Password is required";
     // } else if (formData.driver_Password.length < 8) {
     //   newErrors.driver_Password = "Password must be at least 8 characters";
     // }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -67,7 +69,7 @@ const Login = () => {
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    
+
     if (!validateForm()) {
       setMessage({ type: "error", text: "Please fix the validation errors" });
       return;
@@ -82,30 +84,32 @@ const Login = () => {
         formData,
         {
           withCredentials: true,
-        }
+        },
       );
 
       console.log(response.data);
-      
+
       if (response.data.statusCode === 200) {
         // Save to sessionStorage
-        sessionStorage.setItem("driver", JSON.stringify(response.data.data));
-        const driver = sessionStorage.getItem("driver");
+        const driver = response.data.data;
+
+        sessionStorage.setItem("driver", JSON.stringify(driver));
+
         dispatch(setDriver(driver));
-        
+
         setMessage({ type: "success", text: "Login Successful! 🎉" });
 
         setTimeout(() => {
-          navigate("/");
+          navigate("/", { replace: true });
         }, 1000);
-
-
       }
     } catch (error) {
       console.error(error);
       setMessage({
         type: "error",
-        text: error.response?.data?.message || "Login Failed. Please check your credentials.",
+        text:
+          error.response?.data?.message ||
+          "Login Failed. Please check your credentials.",
       });
     } finally {
       setLoading(false);
@@ -114,9 +118,10 @@ const Login = () => {
 
   const inputClass = (fieldName) => `
     w-full px-4 py-3 border rounded-md focus:outline-none focus:ring-2 transition-all
-    ${errors[fieldName] 
-      ? 'border-red-500 focus:ring-red-500' 
-      : 'border-gray-300 focus:ring-black'
+    ${
+      errors[fieldName]
+        ? "border-red-500 focus:ring-red-500"
+        : "border-gray-300 focus:ring-black"
     }
   `;
 
@@ -127,8 +132,18 @@ const Login = () => {
           {/* Header */}
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-16 h-16 bg-black rounded-full mb-4">
-              <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              <svg
+                className="w-8 h-8 text-white"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                />
               </svg>
             </div>
             <h2 className="text-3xl font-bold text-gray-900">Welcome Back</h2>
@@ -149,13 +164,15 @@ const Login = () => {
                   placeholder="Enter 10-digit phone number"
                   value={formData.driver_PhoneNumber}
                   onChange={handleChange}
-                  className={`${inputClass('driver_PhoneNumber')} pl-10`}
+                  className={`${inputClass("driver_PhoneNumber")} pl-10`}
                   maxLength={10}
                   required
                 />
               </div>
               {errors.driver_PhoneNumber && (
-                <p className="mt-1 text-sm text-red-500">{errors.driver_PhoneNumber}</p>
+                <p className="mt-1 text-sm text-red-500">
+                  {errors.driver_PhoneNumber}
+                </p>
               )}
             </div>
 
@@ -174,7 +191,7 @@ const Login = () => {
                   placeholder="Enter your password"
                   value={formData.driver_Password}
                   onChange={handleChange}
-                  className={`${inputClass('driver_Password')} pl-10 pr-10`}
+                  className={`${inputClass("driver_Password")} pl-10 pr-10`}
                   required
                 />
                 <button
@@ -182,11 +199,17 @@ const Login = () => {
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showPassword ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
                 </button>
               </div>
               {errors.driver_Password && (
-                <p className="mt-1 text-sm text-red-500">{errors.driver_Password}</p>
+                <p className="mt-1 text-sm text-red-500">
+                  {errors.driver_Password}
+                </p>
               )}
             </div>
 
@@ -211,23 +234,29 @@ const Login = () => {
 
             {/* Messages */}
             {message.text && (
-              <div className={`p-3 rounded-md flex items-center gap-2 ${
-                message.type === 'success' 
-                  ? 'bg-green-50 text-green-700 border border-green-200' 
-                  : 'bg-red-50 text-red-700 border border-red-200'
-              }`}>
-                {message.type === 'success' 
-                  ? <CheckCircle className="w-5 h-5 flex-shrink-0" />
-                  : <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                }
+              <div
+                className={`p-3 rounded-md flex items-center gap-2 ${
+                  message.type === "success"
+                    ? "bg-green-50 text-green-700 border border-green-200"
+                    : "bg-red-50 text-red-700 border border-red-200"
+                }`}
+              >
+                {message.type === "success" ? (
+                  <CheckCircle className="w-5 h-5 flex-shrink-0" />
+                ) : (
+                  <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                )}
                 <p className="text-sm">{message.text}</p>
               </div>
             )}
 
             {/* Sign up link */}
             <p className="text-center text-sm text-gray-600">
-              Don't have an account?{' '}
-              <Link to="/register" className="text-black font-medium hover:underline">
+              Don't have an account?{" "}
+              <Link
+                to="/register"
+                className="text-black font-medium hover:underline"
+              >
                 Sign up here
               </Link>
             </p>

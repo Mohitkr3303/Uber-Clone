@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   HomeIcon, 
   CarIcon, 
@@ -18,9 +18,14 @@ function NavBar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   
-  // Get user data from session storage
-  const userData = JSON.parse(sessionStorage.getItem('driver') || '{}');
-  const isLoggedIn = userData._id;
+    const [userData, setUserData] = useState({});
+
+  useEffect(() => {
+    const driver = JSON.parse(sessionStorage.getItem("driver") || "{}");
+    setUserData(driver);
+  }, []);
+
+  const isLoggedIn = !!userData._id;
 
   const navLinks = [
     { to: '/', icon: HomeIcon, label: 'Dashboard' },

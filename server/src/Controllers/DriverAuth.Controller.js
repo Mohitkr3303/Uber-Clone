@@ -199,6 +199,8 @@ export const refreshAccessToken = AsyncHandler(async (req, res) => {
     req.cookies?.driverRefreshToken ||
     req.header("Authorization")?.replace("Bearer ", "");
 
+    console.log("Testing: ",driverRefreshToken);
+
   if (!driverRefreshToken) throw new ApiError(401, "Unauthorize Request");
 
   const decodedRefreshToken = jwt.verify(
@@ -220,6 +222,10 @@ export const refreshAccessToken = AsyncHandler(async (req, res) => {
   const { generateAccessToken, generateRefreshToken } =
     await generate_Access_And_Refresh_Token_Driver(findUser._id);
 
+  const refreshedDriver = await Driver.findById(findUser._id).select(
+    "-password -refreshToken",
+  );
+
   const options = {
     httpOnly: true,
     secure: true,
@@ -234,10 +240,7 @@ export const refreshAccessToken = AsyncHandler(async (req, res) => {
     .json(
       new ApiResponse(
         200,
-        {
-          generateAccessToken,
-          generateRefreshToken,
-        },
+        refreshedDriver,
         "Token Re-Generate Successfully",
       ),
     );

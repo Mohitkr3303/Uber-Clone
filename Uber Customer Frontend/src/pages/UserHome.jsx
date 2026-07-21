@@ -440,7 +440,7 @@ function UserHome() {
               )}
               <div className="bg-slate-100 px-4 py-2 rounded-full text-slate-600 text-sm font-medium flex items-center gap-2">
                 <FaUser className="w-4 h-4" />
-                {JSON.parse(localStorage.getItem("customer"))?.fullName ||
+                {JSON.parse(sessionStorage.getItem("customer"))?.fullName ||
                   "Customer"}
               </div>
             </div>
