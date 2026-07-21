@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const API = axios.create({
-  baseURL: "https://ride-app-backend-uydz.onrender.com/api/v1/Rider",
+  baseURL: "http://localhost:8000/api/v1/Rider",
   withCredentials: true,
 });
 

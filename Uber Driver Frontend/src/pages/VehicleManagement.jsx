@@ -52,7 +52,7 @@ const VehicleManagement = () => {
     try {
       setLoading(true);
       const response = await axios.get(
-        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/vehicle",
+        "http://localhost:8000/api/v1/driver/vehicle",
         {
           withCredentials: true,
           headers: {
@@ -96,7 +96,7 @@ const VehicleManagement = () => {
       setMessage("");
       
       const response = await axios.post(
-        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/addVehicle",
+        "http://localhost:8000/api/v1/driver/addVehicle",
         formData,
         {
           withCredentials: true,
@@ -148,7 +148,7 @@ const VehicleManagement = () => {
       setMessage("");
       
       const response = await axios.patch(
-        `https://ride-app-backend-uydz.onrender.com/api/v1/driver/updateVehicle/${editingVehicle._id}`,
+        `http://localhost:8000/api/v1/driver/updateVehicle/${editingVehicle._id}`,
         formData,
         {
           withCredentials: true,
@@ -193,7 +193,7 @@ const VehicleManagement = () => {
       setLoading(true);
       
       const response = await axios.delete(
-        `https://ride-app-backend-uydz.onrender.com/api/v1/driver/deleteVehicle/${vehicleId}`,
+        `http://localhost:8000/api/v1/driver/deleteVehicle/${vehicleId}`,
         {
           withCredentials: true,
           headers: {

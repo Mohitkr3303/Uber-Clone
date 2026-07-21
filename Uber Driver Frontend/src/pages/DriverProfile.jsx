@@ -69,7 +69,7 @@ const DriverProfile = () => {
     try {
       setLoading(true);
       const res = await axios.get(
-        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/driverProfile",
+        "http://localhost:8000/api/v1/driver/driverProfile",
         {
           withCredentials: true,
         }
@@ -140,7 +140,7 @@ const DriverProfile = () => {
       }
 
       const res = await axios.patch(
-        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/UpdateProfile",
+        "http://localhost:8000/api/v1/driver/UpdateProfile",
         formData,
         {
           withCredentials: true,
@@ -178,7 +178,7 @@ const DriverProfile = () => {
       }
 
       const res = await axios.post(
-        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/uploadDocument",
+        "http://localhost:8000/api/v1/driver/uploadDocument",
         formData,
         {
           withCredentials: true,
@@ -216,7 +216,7 @@ const DriverProfile = () => {
 
     try {
       const res = await axios.patch(
-        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/verifyDocument",
+        "http://localhost:8000/api/v1/driver/verifyDocument",
         {},
         {
           withCredentials: true,
@@ -242,7 +242,7 @@ const DriverProfile = () => {
       const newStatus = currentStatus === "Online" ? "Offline" : "Online";
 
       const res = await axios.patch(
-        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/toggleAvailability",
+        "http://localhost:8000/api/v1/driver/toggleAvailability",
         { driverStatus: newStatus },
         {
           withCredentials: true,
@@ -263,7 +263,7 @@ const DriverProfile = () => {
   const getDriverStatus = async () => {
     try {
       const res = await axios.get(
-        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/get-status",
+        "http://localhost:8000/api/v1/driver/get-status",
         {
           withCredentials: true,
         }
@@ -281,7 +281,7 @@ const DriverProfile = () => {
 
     try {
       const res = await axios.patch(
-        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/changePassword",
+        "http://localhost:8000/api/v1/driver/changePassword",
         passwordData,
         {
           withCredentials: true,
@@ -313,7 +313,7 @@ const DriverProfile = () => {
 
     try {
       const res = await axios.delete(
-        "https://ride-app-backend-uydz.onrender.com/api/v1/driver/deleteProfile",
+        "http://localhost:8000/api/v1/driver/deleteProfile",
         {
           withCredentials: true,
         }

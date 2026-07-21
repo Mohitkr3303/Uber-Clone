@@ -13,10 +13,10 @@ app.use(cookieParser());
 app.use(
   cors({
     origin: [
-      // "http://localhost:5173",
-      // "http://localhost:5174"
-      "https://ride-app-user-frontend.vercel.app",
-      "https://ride-app-driver-frontend.vercel.app"
+      "http://localhost:5173",
+      "http://localhost:5174"
+      // "https://ride-app-user-frontend.vercel.app",
+      // "https://ride-app-driver-frontend.vercel.app"
     ],
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE","PATCH"],
@@ -35,5 +35,5 @@ app.use("/api/v1/Rider",RiderRouter);
 
 // Driver routes declaration
 app.use("/api/v1/driver",DriverRoute);
-
+ 
 export { app ,worker};

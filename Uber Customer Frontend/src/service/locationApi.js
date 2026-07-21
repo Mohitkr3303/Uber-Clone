@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_BASE_URL = "https://ride-app-backend-uydz.onrender.com/api/v1/Rider"; // Adjust to your API URL
+const API_BASE_URL = "http://localhost:8000/api/v1/Rider"; // Adjust to your API URL
 
 // Get all saved locations
 export const getSavedLocationsAPI = async () => {
