@@ -15,8 +15,8 @@ app.use(
     origin: [
       // "http://localhost:5173",
       // "http://localhost:5174"
-      "https://rideappuserside.netlify.app",
-      "https://rideappdriverside.netlify.app"
+      "https://ride-app-user-frontend.vercel.app",
+      "https://ride-app-driver-frontend.vercel.app"
     ],
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE","PATCH"],
