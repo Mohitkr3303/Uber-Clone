@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import Swal from "sweetalert2";
+import "sweetalert2/dist/sweetalert2.min.css";
 import {
   getCurrentUserAPI,
   updateAccountAPI,
@@ -8,6 +10,24 @@ import {
 } from "../service/userApi.js";
 
 const ProfileSettings = () => {
+  // SweetAlert toast notification
+  const showToast = (icon, title, timer = 3000) => {
+    Swal.mixin({
+      toast: true,
+      position: "top-end",
+      showConfirmButton: false,
+      timer: timer,
+      timerProgressBar: true,
+      didOpen: (toast) => {
+        toast.addEventListener("mouseenter", Swal.stopTimer);
+        toast.addEventListener("mouseleave", Swal.resumeTimer);
+      },
+    }).fire({
+      icon: icon,
+      title: title,
+    });
+  };
+
   const [user, setUser] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -80,10 +100,10 @@ const ProfileSettings = () => {
     setIsUpdating(true);
     try {
       const res = await updateAccountAPI(profileData);
-      alert(res.data.message);
+      showToast("info", res.data.message);
       getUser();
     } catch (error) {
-      alert(error.response?.data?.message);
+      showToast("error", error.response?.data?.message);
     } finally {
       setIsUpdating(false);
     }
@@ -92,7 +112,7 @@ const ProfileSettings = () => {
   // Upload Profile Image
   const handleUploadImage = async () => {
     if (!profileImage) {
-      return alert("Select image first");
+      return showToast("warning", "Select image first");
     }
 
     setIsUploading(true);
@@ -100,12 +120,12 @@ const ProfileSettings = () => {
       const data = new FormData();
       data.append("profileImg", profileImage);
       const res = await uploadProfileImageAPI(data);
-      alert(res.data.message);
+      showToast("info", res.data.message);
       setProfileImage(null);
       setImagePreview(null);
       getUser();
     } catch (error) {
-      alert(error.response?.data?.message);
+      showToast("error", error.response?.data?.message);
     } finally {
       setIsUploading(false);
     }
@@ -116,26 +136,26 @@ const ProfileSettings = () => {
     e.preventDefault();
     
     if (passwordData.newPassword !== passwordData.confPassword) {
-      alert("New password and confirm password do not match");
+      showToast("warning", "New password and confirm password do not match");
       return;
     }
 
     if (passwordData.newPassword.length < 6) {
-      alert("New password must be at least 6 characters long");
+      showToast("warning", "New password must be at least 6 characters long");
       return;
     }
 
     setIsChangingPassword(true);
     try {
       const res = await changePasswordAPI(passwordData);
-      alert(res.data.message);
+      showToast("info", res.data.message);
       setPasswordData({
         oldPassword: "",
         newPassword: "",
         confPassword: "",
       });
     } catch (error) {
-      alert(error.response?.data?.message);
+      showToast("error", error.response?.data?.message);
     } finally {
       setIsChangingPassword(false);
     }
@@ -153,10 +173,10 @@ const ProfileSettings = () => {
     try {
       const res = await deleteAccountAPI();
       localStorage.removeItem("customer");
-      alert(res.data.message);
+      showToast("info", res.data.message);
       window.location.href = "/login";
     } catch (error) {
-      alert(error.response?.data?.message);
+      showToast("error", error.response?.data?.message);
     } finally {
       setIsDeleting(false);
     }

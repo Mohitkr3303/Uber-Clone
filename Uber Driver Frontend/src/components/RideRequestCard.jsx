@@ -6,12 +6,15 @@ const RideRequestCard = ({ ride, onAccept, onReject }) => {
   return (
     <div
       style={{
-        width: "380px",
+        width: "100%",
+        maxWidth: "380px",
+        boxSizing: "border-box",
         background: "#fff",
         borderRadius: "16px",
         padding: "20px",
         boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
         border: "1px solid #eee",
+        margin: "0 auto",
       }}
     >
       <h2
@@ -46,7 +49,7 @@ const RideRequestCard = ({ ride, onAccept, onReject }) => {
             margin: "5px 0 0",
           }}
         >
-          ₹{ride.fare}
+          ₹{ride.fare?.totalFare ?? ride.fare}
         </h3>
       </div>
 
@@ -100,7 +103,7 @@ const RideRequestCard = ({ ride, onAccept, onReject }) => {
           marginBottom: "20px",
         }}
       >
-        Ride ID: {ride.rideId}
+        Ride ID: {ride._id}
       </div>
 
       {/* Buttons */}
@@ -112,7 +115,7 @@ const RideRequestCard = ({ ride, onAccept, onReject }) => {
       >
         <button
           onClick={() =>
-            onAccept(ride.rideId)
+            onAccept(ride._id)
           }
           style={{
             flex: 1,
@@ -130,7 +133,7 @@ const RideRequestCard = ({ ride, onAccept, onReject }) => {
 
         <button
           onClick={() =>
-            onReject(ride.rideId)
+            onReject(ride._id)
           }
           style={{
             flex: 1,

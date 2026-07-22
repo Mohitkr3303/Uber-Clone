@@ -11,6 +11,12 @@ const rideDetailSchema = new Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: "Driver",
   },
+  pickup:{
+    type:String
+  },
+  destination:{
+    type:String
+  },
   driverSocketId: {
     type: String,
     default: null

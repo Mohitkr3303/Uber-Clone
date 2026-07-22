@@ -79,7 +79,7 @@ export const requestRide = AsyncHandler(async (req, res) => {
     destination.lng,
   );
 
-  const distanceFare = km * 12;
+  const distanceFare = Math.round(km * 12);
 
   const generateOTP = () => {
     return Math.floor(1000 + Math.random() * 9000).toString();
@@ -90,13 +90,15 @@ export const requestRide = AsyncHandler(async (req, res) => {
 
   const RideDetailsData = await RideDetails.create({
     user: getUser,
+    pickup: pickup.address,
+    destination: destination.address,
     userSocketId: findUser?.socketId,
     route: savedRoute._id,
     fare: {
       baseFare: 50,
       distanceFare,
       timeFare: 0,
-      totalFare: 50 + distanceFare,
+      totalFare: Math.round(50 + distanceFare),
     },
     rideOTP,
     status: "searching",
@@ -216,9 +218,11 @@ export const getActiveRide = AsyncHandler(async (req, res) => {
   const findUser = await RideDetails.findOne({
     user: getUser,
     status: {
-      $in: ["accepted", "arriving", "onRide"],
+      $in: ["searching", "accepted", "arriving", "onRide"],
     },
-  });
+  })
+    .populate("driver", "fullName vehicleNumber phoneNumber selfie")
+    .populate("route");
 
   if (findUser) {
     return res

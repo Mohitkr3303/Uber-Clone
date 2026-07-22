@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import Swal from "sweetalert2";
+import "sweetalert2/dist/sweetalert2.min.css";
 import { 
   User, 
   Phone, 
@@ -26,6 +28,24 @@ import {
 } from "lucide-react";
 
 const DriverProfile = () => {
+  // SweetAlert toast notification
+  const showToast = (icon, title, timer = 3000) => {
+    Swal.mixin({
+      toast: true,
+      position: "top-end",
+      showConfirmButton: false,
+      timer: timer,
+      timerProgressBar: true,
+      didOpen: (toast) => {
+        toast.addEventListener("mouseenter", Swal.stopTimer);
+        toast.addEventListener("mouseleave", Swal.resumeTimer);
+      },
+    }).fire({
+      icon: icon,
+      title: title,
+    });
+  };
+
   const [driver, setDriver] = useState(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
@@ -147,13 +167,13 @@ const DriverProfile = () => {
         }
       );
 
-      alert(res.data.message);
+      showToast("info", res.data.message);
       await getProfile();
       setSelfie(null);
       setSelfiePreview(null);
     } catch (error) {
       console.log(error);
-      alert(error?.response?.data?.message);
+      showToast("error", error?.response?.data?.message);
     } finally {
       setUpdating(false);
     }
@@ -188,7 +208,7 @@ const DriverProfile = () => {
         }
       );
 
-      alert(res.data.message);
+      showToast("info", res.data.message);
       await getProfile();
       
       // Reset document states
@@ -204,7 +224,7 @@ const DriverProfile = () => {
       });
     } catch (error) {
       console.log(error);
-      alert(error?.response?.data?.message || "Failed to upload documents");
+      showToast("error", error?.response?.data?.message || "Failed to upload documents");
     } finally {
       setDocumentUploading(false);
     }
@@ -223,11 +243,11 @@ const DriverProfile = () => {
         }
       );
 
-      alert(res.data.message);
+      showToast("info", res.data.message);
       await getProfile();
     } catch (error) {
       console.log(error);
-      alert(error?.response?.data?.message || "Verification failed");
+      showToast("error", error?.response?.data?.message || "Verification failed");
     } finally {
       setVerifying(false);
     }
@@ -249,11 +269,11 @@ const DriverProfile = () => {
         }
       );
 
-      alert(res.data.message);
+      showToast("info", res.data.message);
       await getProfile();
     } catch (error) {
       console.log(error);
-      alert(error?.response?.data?.message || "Failed to update status");
+      showToast("error", error?.response?.data?.message || "Failed to update status");
     } finally {
       setStatusUpdating(false);
     }
@@ -288,7 +308,7 @@ const DriverProfile = () => {
         }
       );
 
-      alert(res.data.message);
+      showToast("info", res.data.message);
 
       setPasswordData({
         oldPassword: "",
@@ -297,7 +317,7 @@ const DriverProfile = () => {
       });
     } catch (error) {
       console.log(error);
-      alert(error?.response?.data?.message);
+      showToast("error", error?.response?.data?.message);
     } finally {
       setPasswordUpdating(false);
     }
@@ -319,13 +339,13 @@ const DriverProfile = () => {
         }
       );
 
-      alert(res.data.message);
+      showToast("info", res.data.message);
       localStorage.clear();
       sessionStorage.clear();
       window.location.href = "/";
     } catch (error) {
       console.log(error);
-      alert(error?.response?.data?.message);
+      showToast("error", error?.response?.data?.message);
     }
   };
 

@@ -69,8 +69,9 @@ const RideManagement = () => {
   const fetchActiveRide = async () => {
     try {
       const response = await getActiveRideAPI();
-      if (response?.data?.data && Object.keys(response.data.data).length > 0) {
-        setActiveRide(response.data.data);
+      const ride = response?.data;
+      if (ride && Object.keys(ride).length > 0 && ride._id) {
+        setActiveRide(ride);
       } else {
         setActiveRide(null);
       }
@@ -384,7 +385,9 @@ const RideManagement = () => {
                           PICKUP LOCATION
                         </p>
                         <p className="font-semibold text-gray-800 mt-1">
-                          {activeRide.pickup?.address ||
+                          {(typeof activeRide.pickup === "string"
+                            ? activeRide.pickup
+                            : activeRide.pickup?.address) ||
                             "Location selected on map"}
                         </p>
                       </div>
@@ -404,7 +407,9 @@ const RideManagement = () => {
                           DESTINATION
                         </p>
                         <p className="font-semibold text-gray-800 mt-1">
-                          {activeRide.destination?.address ||
+                          {(typeof activeRide.destination === "string"
+                            ? activeRide.destination
+                            : activeRide.destination?.address) ||
                             "Location selected on map"}
                         </p>
                       </div>
@@ -422,19 +427,19 @@ const RideManagement = () => {
                         <div>
                           <p className="text-xs text-gray-500">Driver Name</p>
                           <p className="font-medium text-gray-800">
-                            {activeRide.driver.name || "N/A"}
+                            {activeRide.driver.fullName || "N/A"}
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-gray-500">Vehicle</p>
+                          <p className="text-xs text-gray-500">Vehicle Number</p>
                           <p className="font-medium text-gray-800">
-                            {activeRide.driver.vehicle || "N/A"}
+                            {activeRide.driver.vehicleNumber || "N/A"}
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-gray-500">Plate Number</p>
+                          <p className="text-xs text-gray-500">Phone</p>
                           <p className="font-medium text-gray-800">
-                            {activeRide.driver.plateNumber || "N/A"}
+                            {activeRide.driver.phoneNumber || "N/A"}
                           </p>
                         </div>
                       </div>
@@ -523,16 +528,7 @@ const RideManagement = () => {
                             #{ride._id?.slice(-8)}
                           </p>
                         </div>
-                        <div className="text-right">
-                          <p className="text-xl font-bold text-green-600 flex items-center gap-1">
-                            <FaRupeeSign size={16} />
-                            {typeof ride.fare === "object"
-                              ? ride.fare.totalFare?.toFixed(2) ||
-                                ride.fare.baseFare ||
-                                0
-                              : ride.fare || "N/A"}
-                          </p>
-                        </div>
+                        
                       </div>
 
                       {/* Ride Info */}
@@ -643,7 +639,7 @@ const RideManagement = () => {
                       PICKUP LOCATION
                     </p>
                     <p className="text-gray-800 font-medium mt-1">
-                      {selectedRideDetails.pickup?.address || "N/A"}
+                      {selectedRideDetails.pickup || "N/A"}
                     </p>
                   </div>
                 </div>
@@ -659,7 +655,7 @@ const RideManagement = () => {
                       DESTINATION
                     </p>
                     <p className="text-gray-800 font-medium mt-1">
-                      {selectedRideDetails.destination?.address || "N/A"}
+                      {selectedRideDetails.destination || "N/A"}
                     </p>
                   </div>
                 </div>

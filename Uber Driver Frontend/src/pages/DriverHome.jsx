@@ -1,5 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { socket } from "../socket/socket";
+import Swal from "sweetalert2";
+import "sweetalert2/dist/sweetalert2.min.css";
 import RideRequestCard from "../components/RideRequestCard";
 import {
   MapPinIcon,
@@ -65,6 +67,24 @@ const driverIcon = L.divIcon({
 });
 
 function DriverHome() {
+  // SweetAlert toast notification
+  const showToast = (icon, title, timer = 3000) => {
+    Swal.mixin({
+      toast: true,
+      position: "top-end",
+      showConfirmButton: false,
+      timer: timer,
+      timerProgressBar: true,
+      didOpen: (toast) => {
+        toast.addEventListener("mouseenter", Swal.stopTimer);
+        toast.addEventListener("mouseleave", Swal.resumeTimer);
+      },
+    }).fire({
+      icon: icon,
+      title: title,
+    });
+  };
+
   const driver = JSON.parse(sessionStorage.getItem("driver") || "{}");
   const DriverID = driver?._id;
   const [Msg, setMsg] = useState("");
@@ -245,13 +265,17 @@ function DriverHome() {
     return R * c;
   }
 
+  const rideStatusRef = useRef("idle");
+
   useEffect(() => {
     currentRideRef.current = currentRide;
     trackingActiveRef.current = trackingActive;
-  }, [currentRide, trackingActive]);
+    rideStatusRef.current = rideStatus;
+  }, [currentRide, trackingActive, rideStatus]);
 
   // API Calls
   const fetchAvailableRides = async () => {
+    if (rideStatusRef.current && rideStatusRef.current !== "idle") return;
     try {
       setFetchingRides(true);
       const response = await axios.get(
@@ -259,10 +283,15 @@ function DriverHome() {
         { withCredentials: true },
       );
       if (response.data.statusCode === 200) {
-        setAvailableRides(response.data.data);
+        const normalizedRides = response.data.data.map((ride) => ({
+          ...ride,
+          pickup: ride.pickup || ride.route?.pickup,
+          destination: ride.destination || ride.route?.destination,
+        }));
+        setAvailableRides(normalizedRides);
         // If there are available rides, show the first one
-        if (response.data.data.length > 0 && !rideData) {
-          setRideData(response.data.data[0]);
+        if (normalizedRides.length > 0 && !rideData) {
+          setRideData(normalizedRides[0]);
         }
       }
     } catch (error) {
@@ -371,6 +400,16 @@ function DriverHome() {
 
     // Listen for new ride requests via socket
     socket.on("newRideRequest", (data) => {
+      // Driver already has an active ride - don't surface (or let them
+      // accept) another one. The backend also rejects this, but we
+      // shouldn't even show the prompt on this end.
+      if (rideStatusRef.current && rideStatusRef.current !== "idle") return;
+
+      // The socket payload uses `rideId`, while rides fetched over REST use
+      // `_id`. Normalize so the rest of the UI (RideRequestCard, the
+      // availableRides list, accept/reject) can rely on one field.
+      const normalized = { ...data, _id: data.rideId };
+
       setPickup([
         data.pickup.location.coordinates[1],
         data.pickup.location.coordinates[0],
@@ -379,11 +418,11 @@ function DriverHome() {
         data.destination.location.coordinates[1],
         data.destination.location.coordinates[0],
       ]);
-      setRideData(data);
+      setRideData(normalized);
       setShowModal(true);
       setAvailableRides((prev) => {
-        const exists = prev.some((ride) => ride._id === data._id);
-        if (!exists) return [data, ...prev];
+        const exists = prev.some((ride) => ride._id === normalized._id);
+        if (!exists) return [normalized, ...prev];
         return prev;
       });
     });
@@ -405,7 +444,7 @@ function DriverHome() {
       // Reset state when rider cancels
       resetRideState();
       fetchAvailableRides();
-      alert("Ride has been cancelled by the rider");
+      showToast("warning", "Ride has been cancelled by the rider");
     });
 
     socket.on("ride:completed", () => {
@@ -415,7 +454,7 @@ function DriverHome() {
         fetchAvailableRides();
         fetchEarnings();
         fetchRideHistory();
-        alert("Ride completed successfully!");
+        showToast("success", "Ride completed successfully!");
       }, 3000);
     });
 
@@ -459,6 +498,10 @@ function DriverHome() {
 
   // Handle accept ride
   async function handleAccept(rideId) {
+    if (rideStatusRef.current && rideStatusRef.current !== "idle") {
+      showToast("warning", "You're already on a ride. Finish or cancel it before accepting another.");
+      return;
+    }
     try {
       const response = await axios.post(
         "https://ride-app-backend-uydz.onrender.com/api/v1/driver/acceptRide",
@@ -500,7 +543,20 @@ function DriverHome() {
         const remaining = prev.filter((r) => r._id !== rideId);
         // promote the next available ride, if any
         if (remaining.length > 0) {
-          setRideData(remaining[0]);
+          const nextRide = remaining[0];
+          setRideData(nextRide);
+          if (nextRide.pickup?.location?.coordinates) {
+            setPickup([
+              nextRide.pickup.location.coordinates[1],
+              nextRide.pickup.location.coordinates[0],
+            ]);
+          }
+          if (nextRide.destination?.location?.coordinates) {
+            setDestination([
+              nextRide.destination.location.coordinates[1],
+              nextRide.destination.location.coordinates[0],
+            ]);
+          }
           setShowModal(true);
         } else {
           setRideData(null);
@@ -532,9 +588,9 @@ function DriverHome() {
       // Reset all ride state
       resetRideState();
       fetchAvailableRides();
-      alert("Ride cancelled successfully");
+      showToast("success", "Ride cancelled successfully");
     } catch (error) {
-      alert(error?.response?.data?.message || "Failed to cancel ride");
+      showToast("error", error?.response?.data?.message || "Failed to cancel ride");
     }
   }
 
@@ -555,12 +611,12 @@ function DriverHome() {
     if (!isOnline) {
       socket.emit("driver:online", DriverID);
       fetchAvailableRides();
-      alert("You are now online and available for rides");
+      showToast("success", "You are now online and available for rides");
     } else {
       socket.emit("driver:offline", DriverID);
       setRideData(null);
       setAvailableRides([]);
-      alert("You are now offline");
+      showToast("success", "You are now offline");
     }
   }
 
@@ -616,11 +672,11 @@ function DriverHome() {
           fetchAvailableRides();
           fetchEarnings();
           fetchRideHistory();
-          alert("Ride completed successfully!");
+          showToast("success", "Ride completed successfully!");
         }, 2000);
       }
     } catch (error) {
-      alert(error?.response?.data?.message || "Failed to end ride");
+      showToast("error", error?.response?.data?.message || "Failed to end ride");
     } finally {
       setLoading(false);
     }

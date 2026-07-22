@@ -15,12 +15,15 @@ export const acceptRide = AsyncHandler(async (req, res) => {
   // Verify driver exists and is available
   const driver = await Driver.findById(driverId);
   if (!driver) throw new ApiError(404, "Driver not found");
-  //if (driver.isOnRide) throw new ApiError(400, "Driver is already on a ride");
+  if (driver.isOnRide)
+    throw new ApiError(400, "You are already on a ride. Finish or cancel it before accepting another.");
 
-  // Verify ride is still pending
+  // Verify ride is still searching for a driver
+  // (the schema's actual status values are "searching"/"accepted"/"arriving"/"onRide"/"completed"/"cancelled" -
+  // this used to compare against "pending", which never occurs, so the guard never fired)
   const ride = await RideDetails.findById(rideId);
   if (!ride) throw new ApiError(404, "Ride not found");
-  if (ride.status == "pending")
+  if (ride.status !== "searching")
     throw new ApiError(400, `Ride is already ${ride.status}`);
 
   const updatedRide = await RideDetails.findByIdAndUpdate(
@@ -54,7 +57,7 @@ export const rejectRide = AsyncHandler(async (req, res) => {
 
   const ride = await RideDetails.findById(rideId);
   if (!ride) throw new ApiError(404, "Ride not found");
-  if (ride.status !== "pending")
+  if (ride.status !== "searching")
     throw new ApiError(400, `Ride is already ${ride.status}`);
 
   // Check if driver already rejected this ride
@@ -175,9 +178,10 @@ export const getDriverRideHistory = AsyncHandler(async(req,res)=>{
 
   if(!driver) throw new ApiError(400,"Driver Not Found");
 
-  const rideHistory = await RideDetails.find(driver._id);
+  const rideHistory = await RideDetails.find({driver:driver._id});
 
   if(!rideHistory) new ApiResponse(200,"No Ride History Found");
+
 
   return res
   .status(200)
@@ -214,9 +218,9 @@ export const getAvailableRides = AsyncHandler(async (req, res) => {
   const { driverId } = req.params;
 
   const rides = await RideDetails.find({
-    status: "pending",
+    status: "searching",
     rejectedBy: { $nin: [driverId] } // exclude rides this driver rejected
-  });
+  }).populate("route");
 
   return res
     .status(200)

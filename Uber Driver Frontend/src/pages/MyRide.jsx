@@ -1,5 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { socket } from "../socket/socket";
+import Swal from "sweetalert2";
+import "sweetalert2/dist/sweetalert2.min.css";
 import {
   MapPinIcon,
   CarIcon,
@@ -33,21 +35,81 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
 function MyRide() {
+  // SweetAlert toast notification
+  const showToast = (icon, title, timer = 3000) => {
+    Swal.mixin({
+      toast: true,
+      position: "top-end",
+      showConfirmButton: false,
+      timer: timer,
+      timerProgressBar: true,
+      didOpen: (toast) => {
+        toast.addEventListener("mouseenter", Swal.stopTimer);
+        toast.addEventListener("mouseleave", Swal.resumeTimer);
+      },
+    }).fire({
+      icon: icon,
+      title: title,
+    });
+  };
+
   const navigate = useNavigate();
   const DriverID = JSON.parse(sessionStorage.getItem("driver"))?._id;
-  
+
+  // DriverHome persists the in-progress ride to sessionStorage under this
+  // same key so a refresh doesn't lose it. This page used to only ever
+  // learn about an active ride from a live socket event fired while it was
+  // mounted, so navigating here (or reloading) mid-ride showed nothing.
+  // Read that same session on mount so this page starts in sync.
+  const RIDE_SESSION_KEY = `driver_ride_session_${DriverID}`;
+
+  function loadRideSession() {
+    try {
+      const raw = sessionStorage.getItem(RIDE_SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveRideSession(session) {
+    try {
+      sessionStorage.setItem(RIDE_SESSION_KEY, JSON.stringify(session));
+    } catch {}
+  }
+
+  function clearRideSession() {
+    sessionStorage.removeItem(RIDE_SESSION_KEY);
+  }
+
   // State variables
   const [loading, setLoading] = useState(true);
-  const [currentRide, setCurrentRide] = useState(null);
+  const [currentRide, setCurrentRide] = useState(
+    () => loadRideSession()?.currentRide || null,
+  );
   const [rideHistory, setRideHistory] = useState([]);
-  const [rideStatus, setRideStatus] = useState("idle");
+  const [rideStatus, setRideStatus] = useState(
+    () => loadRideSession()?.rideStatus || "idle",
+  );
   const [liveLocation, setLiveLocation] = useState(null);
-  const [ridePath, setRidePath] = useState([]);
-  const [distanceTraveled, setDistanceTraveled] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [ridePath, setRidePath] = useState(
+    () => loadRideSession()?.ridePath || [],
+  );
+  const [distanceTraveled, setDistanceTraveled] = useState(
+    () => loadRideSession()?.distanceTraveled || 0,
+  );
+  const [duration, setDuration] = useState(() => {
+    const s = loadRideSession();
+    if (s?.startTime && s?.rideStatus === "onRide") {
+      return Math.floor((Date.now() - s.startTime) / 1000);
+    }
+    return 0;
+  });
   const [speed, setSpeed] = useState(0);
   const [accuracy, setAccuracy] = useState(null);
-  const [trackingActive, setTrackingActive] = useState(false);
+  const [trackingActive, setTrackingActive] = useState(
+    () => loadRideSession()?.trackingActive || false,
+  );
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [ratingData, setRatingData] = useState({ rating: 0, feedback: "" });
   const [ratingSubmitted, setRatingSubmitted] = useState(false);
@@ -67,6 +129,29 @@ function MyRide() {
   const locationWatchRef = useRef(null);
   const startTimeRef = useRef(null);
   const previousLocationRef = useRef(null);
+
+  useEffect(() => {
+    const s = loadRideSession();
+    if (s?.startTime) startTimeRef.current = s.startTime;
+  }, []);
+
+  // Keep the shared session file up to date so DriverHome (or a refresh)
+  // stays in sync with any ride actions taken from this page.
+  useEffect(() => {
+    if (currentRide) {
+      saveRideSession({
+        ...loadRideSession(),
+        currentRide,
+        rideStatus,
+        trackingActive,
+        ridePath,
+        distanceTraveled,
+        startTime: startTimeRef.current,
+      });
+    } else {
+      clearRideSession();
+    }
+  }, [currentRide, rideStatus, trackingActive, ridePath, distanceTraveled]);
 
   // Calculate distance between two coordinates
   function calculateDistance(lat1, lon1, lat2, lon2) {
@@ -153,7 +238,7 @@ function MyRide() {
       );
       
       if (response.data.statusCode === 200) {
-        alert("Ride cancelled successfully");
+        showToast("success", "Ride cancelled successfully");
         setCurrentRide(null);
         setRideStatus("idle");
         setTrackingActive(false);
@@ -164,7 +249,7 @@ function MyRide() {
       }
     } catch (error) {
       console.error("Error cancelling ride:", error);
-      alert(error?.response?.data?.message || "Failed to cancel ride");
+      showToast("error", error?.response?.data?.message || "Failed to cancel ride");
     } finally {
       setLoadingAction(false);
     }
@@ -180,10 +265,10 @@ function MyRide() {
       });
       setRideStatus("onRide");
       startTimeRef.current = Date.now();
-      alert("Ride started! Please proceed to destination.");
+      showToast("success", "Ride started! Please proceed to destination.");
     } catch (error) {
       console.error("Error starting ride:", error);
-      alert("Failed to start ride");
+      showToast("error", "Failed to start ride");
     } finally {
       setLoadingAction(false);
     }
@@ -203,10 +288,10 @@ function MyRide() {
       if (trackingIntervalRef.current) {
         clearInterval(trackingIntervalRef.current);
       }
-      alert("Ride completed successfully! Please rate your rider.");
+      showToast("success", "Ride completed successfully! Please rate your rider.");
     } catch (error) {
       console.error("Error ending ride:", error);
-      alert("Failed to end ride");
+      showToast("error", "Failed to end ride");
     } finally {
       setLoadingAction(false);
     }
@@ -215,7 +300,7 @@ function MyRide() {
   // Submit rating
   const submitRating = async () => {
     if (ratingData.rating === 0) {
-      alert("Please select a rating");
+      showToast("warning", "Please select a rating");
       return;
     }
 
@@ -231,7 +316,7 @@ function MyRide() {
       
       if (response.data.statusCode === 200) {
         setRatingSubmitted(true);
-        alert("Rating submitted successfully!");
+        showToast("success", "Rating submitted successfully!");
         setTimeout(() => {
           setShowRatingModal(false);
           setRatingData({ rating: 0, feedback: "" });
@@ -245,7 +330,7 @@ function MyRide() {
       }
     } catch (error) {
       console.error("Error submitting rating:", error);
-      alert(error?.response?.data?.message || "Failed to submit rating");
+      showToast("error", error?.response?.data?.message || "Failed to submit rating");
     }
   };
 
@@ -427,7 +512,7 @@ function MyRide() {
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="flex items-center gap-4">
               <button
-                onClick={() => navigate('/driver/home')}
+                onClick={() => navigate('/')}
                 className="p-2 hover:bg-slate-100 rounded-xl transition-colors duration-200"
               >
                 <ArrowLeftIcon className="w-6 h-6 text-slate-600" />
@@ -460,7 +545,7 @@ function MyRide() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-white rounded-2xl shadow-lg p-4 border border-slate-100">
             <div className="flex items-center justify-between">
               <div>
@@ -493,18 +578,6 @@ function MyRide() {
               </div>
               <div className="bg-purple-100 p-2 rounded-xl">
                 <TrendingUpIcon className="w-5 h-5 text-purple-600" />
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl shadow-lg p-4 border border-slate-100">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-slate-500 font-medium">Avg Rating</p>
-                <p className="text-xl font-bold text-yellow-500">{earningsSummary.avgRating || 'N/A'}</p>
-              </div>
-              <div className="bg-yellow-100 p-2 rounded-xl">
-                <StarIcon className="w-5 h-5 text-yellow-500" />
               </div>
             </div>
           </div>
@@ -714,14 +787,14 @@ function MyRide() {
                       <MapPinIcon className="w-4 h-4 text-green-500 mt-0.5" />
                       <div>
                         <p className="text-xs text-slate-500">Pickup</p>
-                        <p className="text-slate-800">{selectedRide.pickup?.address || 'N/A'}</p>
+                        <p className="text-slate-800">{selectedRide.pickup || 'N/A'}</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-2">
                       <MapPinIcon className="w-4 h-4 text-red-500 mt-0.5" />
                       <div>
                         <p className="text-xs text-slate-500">Dropoff</p>
-                        <p className="text-slate-800">{selectedRide.dropoff?.address || 'N/A'}</p>
+                        <p className="text-slate-800">{selectedRide.destination || 'N/A'}</p>
                       </div>
                     </div>
                   </div>

@@ -1,5 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import axios from "axios";
+import Swal from "sweetalert2";
+import "sweetalert2/dist/sweetalert2.min.css";
 import { socket } from "../socket/socket.js";
 import MapComponent from "../components/MapComponent.jsx";
 import {
@@ -27,10 +29,28 @@ import {
   MdDashboard,
 } from "react-icons/md";
 import { GiSteeringWheel } from "react-icons/gi";
-import { cancelRideAPI } from "../service/rideApi.js";
+import { cancelRideAPI, getActiveRideAPI } from "../service/rideApi.js";
 import { useDispatch, useSelector } from "react-redux";
 
 function UserHome() {
+  // SweetAlert toast notification
+  const showToast = (icon, title, timer = 3000) => {
+    Swal.mixin({
+      toast: true,
+      position: "top-end",
+      showConfirmButton: false,
+      timer: timer,
+      timerProgressBar: true,
+      didOpen: (toast) => {
+        toast.addEventListener("mouseenter", Swal.stopTimer);
+        toast.addEventListener("mouseleave", Swal.resumeTimer);
+      },
+    }).fire({
+      icon: icon,
+      title: title,
+    });
+  };
+
   const CustomerID = JSON.parse(sessionStorage.getItem("customer"))?._id;
   const [pickup, setPickup] = useState(null);
   const [destination, setDestination] = useState(null);
@@ -72,7 +92,7 @@ function UserHome() {
   // Get current location
   const getCurrentLocation = () => {
     if (!navigator.geolocation) {
-      alert("Geolocation is not supported by your browser");
+      showToast("warning", "Geolocation is not supported by your browser");
       return;
     }
 
@@ -96,7 +116,7 @@ function UserHome() {
       (error) => {
         console.error("Error getting location:", error);
         setIsGettingLocation(false);
-        alert(
+        showToast("error", 
           error.code === 1
             ? "Please allow location access to use this feature"
             : "Failed to get your location. Please select manually."
@@ -189,10 +209,55 @@ function UserHome() {
     };
   }, [CustomerID]);
 
+  // Restore an in-progress ride on mount/refresh - this page used to only
+  // ever learn about a ride from live socket events fired while it happened
+  // to be mounted, so reloading or navigating back mid-ride showed a blank
+  // "Idle" state even though the ride was still active.
+  useEffect(() => {
+    const restoreActiveRide = async () => {
+      try {
+        const response = await getActiveRideAPI();
+        const ride = response?.data;
+        if (!ride || !ride._id) return;
+
+        setRideDetails(ride);
+
+        const statusMap = {
+          searching: "Searching for nearby drivers...",
+          accepted: "Driver Assigned",
+          arriving: "Driver Assigned",
+          onRide: "Ride Started",
+        };
+        setRideStatus(statusMap[ride.status] || "Idle");
+
+        if (ride.route?.pickup?.location?.coordinates) {
+          setPickup([
+            ride.route.pickup.location.coordinates[1],
+            ride.route.pickup.location.coordinates[0],
+          ]);
+          setPickupAddress(ride.route.pickup.address || "");
+        }
+        if (ride.route?.destination?.location?.coordinates) {
+          setDestination([
+            ride.route.destination.location.coordinates[1],
+            ride.route.destination.location.coordinates[0],
+          ]);
+          setDestinationAddress(ride.route.destination.address || "");
+        }
+
+        socket.emit("join:ride", { rideId: ride._id });
+      } catch (error) {
+        console.error("Error restoring active ride:", error);
+      }
+    };
+
+    if (CustomerID) restoreActiveRide();
+  }, [CustomerID]);
+
   // Book Ride
   const bookRide = async () => {
     if (!pickup || !destination) {
-      alert("Please select both pickup and destination locations");
+      showToast("warning", "Please select both pickup and destination locations");
       return;
     }
 
@@ -229,7 +294,7 @@ function UserHome() {
     } catch (error) {
       console.log(error.response?.data || error.message);
       setRideStatus("Booking Failed");
-      alert(
+      showToast("error", 
         error.response?.data?.message ||
           "Failed to book ride. Please try again.",
       );
@@ -254,12 +319,12 @@ function UserHome() {
         setRideDetails(null);
         setTimeout(() => {
           resetRideState();
-          alert("Ride cancelled successfully");
+          showToast("success", "Ride cancelled successfully");
         }, 2000);
       }
     } catch (error) {
       console.log("Error on Cancel Ride: ", error);
-      alert("Failed to cancel ride. Please try again.");
+      showToast("error", "Failed to cancel ride. Please try again.");
     }
   };
 
@@ -268,18 +333,18 @@ function UserHome() {
     socket.on("ride:accepted", (ride) => {
       setRideStatus("Driver Assigned");
       setRideDetails(ride);
-      alert(`Driver ${ride.driver?.fullName || "has accepted"} your ride!`);
+      showToast("success", `${ride.driver?.fullName}has accepted your ride!`);
       socket.emit("join:ride", {
         rideId: ride._id,
       });
     });
 
     socket.on("driver:notifyCancel", (data) => {
-      alert(`Driver ${rideDetails?.driver?.fullName} cancelled your ride!`);
+      showToast("warning", `Driver ${rideDetails?.driver?.fullName} cancelled your ride!`);
       console.log(data);
       setTimeout(() => {
         resetRideState();
-        alert("Driver cancelled the ride. You can book a new ride.");
+        showToast("warning", "Driver cancelled the ride. You can book a new ride.");
       }, 2000);
     });
 
@@ -290,7 +355,7 @@ function UserHome() {
     socket.on("no_drivers_available", () => {
       setRideStatus("No Drivers Available");
       setRideDetails(null);
-      alert("No drivers are available right now. Please try again later.");
+      showToast("warning", "No drivers are available right now. Please try again later.");
       setTimeout(() => {
         resetRideState();
       }, 3000);
@@ -298,7 +363,7 @@ function UserHome() {
 
     socket.on("ride:started", () => {
       setRideStatus("Ride Started");
-      alert("Your ride has started! Enjoy your journey.");
+      showToast("success", "Your ride has started! Enjoy your journey.");
     });
 
     socket.on("chat:message", (data) => {
@@ -309,7 +374,7 @@ function UserHome() {
       setRideStatus("Ride Cancelled");
       setDriverLocation(null);
       setRideDetails(null);
-      alert(
+      showToast("warning", 
         "The driver cancelled your ride. We're finding you another driver.",
       );
       setTimeout(() => {
@@ -319,10 +384,10 @@ function UserHome() {
 
     socket.on("ride:completed", () => {
       setRideStatus("Ride Completed");
-      alert("Ride completed! Thank you for riding with us.");
+      showToast("success", "Ride completed! Thank you for riding with us.");
       setTimeout(() => {
         resetRideState();
-        alert("Ride completed successfully!");
+        showToast("success", "Ride completed successfully!");
       }, 3000);
     });
 
@@ -784,12 +849,13 @@ function UserHome() {
                 </div>
                 <div className="p-4 relative">
                   <MapComponent
-                    pickup={pickup}
-                    destination={destination}
-                    driverLocation={driverLocation}
-                    showRoute={true}
-                    height="400px"
-                  />
+    pickup={pickup}
+    destination={destination}
+    driverLocation={driverLocation}
+    rideStatus={rideStatus}
+    showRoute={true}
+    height="400px"
+/>
                 </div>
               </div>
             )}
