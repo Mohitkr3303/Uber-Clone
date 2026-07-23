@@ -74,31 +74,34 @@ export const updateVehicleDetails = AsyncHandler(async (req, res) => {
 
   const updateField = {};
 
-  if (vehicleType?.trim() !== "") {
-    updateField.vehicleType = vehicleType;
+  if (vehicleType?.trim()) {
+    updateField.vehicleType = vehicleType.trim();
   }
-  if (model?.trim() !== "") {
-    updateField.model = model;
+
+  if (model?.trim()) {
+    updateField.model = model.trim();
   }
-  if (plateNumber?.trim() !== "") {
-    updateField.plateNumber = plateNumber;
+
+  if (plateNumber?.trim()) {
+    updateField.plateNumber = plateNumber.trim();
   }
-  if (color?.trim() !== "") {
-    updateField.color = color;
+
+  if (color?.trim()) {
+    updateField.color = color.trim();
   }
-  if (capacity !== "") {
+
+  if (capacity !== undefined && capacity !== null && capacity !== "") {
     updateField.capacity = capacity;
   }
 
   const findUser = await VehicleDetails.findByIdAndUpdate(
     locationId,
     {
-      $set: {
-        updateField,
-      },
+      $set: updateField,
     },
     {
       new: true,
+      runValidators: true,
     },
   );
 

@@ -9,9 +9,6 @@ export const verifyJWT = AsyncHandler(async (req, _, next) => {
     const getAccessToken =
       req.cookies?.accessToken ||
       req.header("Authorization")?.replace("Bearer ", "");
-    console.log("Cookie Header:", req.headers.cookie);
-    console.log("cookies: ", req.cookies);
-    console.log("getCustomerAccessToken: ", getAccessToken);
 
     if (!getAccessToken) throw new ApiError(401, "Unauthorized Request");
 
@@ -39,8 +36,6 @@ export const driverVerifyJWT = AsyncHandler(async (req, _, next) => {
       req.cookies?.driverAccessToken ||
       req.header("Authorization")?.replace("Bearer ", "");
 
-    console.log("getDriverAccessToken: ", getDriverAccessToken);
-
     if (!getDriverAccessToken) throw new ApiError(401, "Unauthorized Request");
 
     const decodeToken = jwt.verify(
@@ -52,7 +47,6 @@ export const driverVerifyJWT = AsyncHandler(async (req, _, next) => {
       "-password -refreshToken",
     );
 
-    console.log("driver: ", driver);
 
     if (!driver) throw new ApiError(401, "Invalid Access Token");
 
